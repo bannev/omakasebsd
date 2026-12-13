@@ -1,0 +1,2 @@
+Glaze is a header-only C++23 library for reading and writing JSON and
+other formats, using compile-time reflection.

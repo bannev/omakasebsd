@@ -1,0 +1,2 @@
+hyprutils is a small C++ library of utilities shared by Hyprland and its
+libraries: memory, signals, string and path helpers, animation and math.

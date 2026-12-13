@@ -1,0 +1,2 @@
+hyprwire is a fast and strictly typed IPC protocol library, used by
+hyprctl to talk to Hyprland.

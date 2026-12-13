@@ -1,0 +1,3 @@
+aquamarine is the backend library of Hyprland. It talks to DRM/KMS,
+libinput and libseat, and can also run nested in a Wayland session or
+headless.
