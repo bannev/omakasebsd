@@ -1,7 +1,8 @@
 # Ports
 
-OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have.
-So far that is Hyprland and the libraries it is built from.
+OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
+or has in an older version. So far that is Hyprland with the libraries it is
+built from, and a newer Crush.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -15,12 +16,13 @@ So far that is Hyprland and the libraries it is built from.
 | `wayland/hyprwire` | 0.3.1 | IPC library used by `hyprctl` |
 | `wayland/aquamarine` | 0.16.0 | backend: DRM/KMS, libinput, libseat |
 | `wayland/hyprland` | 0.57.2 | the compositor |
+| `devel/crush` | 0.100.0 | coding agent for the terminal |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
 ## Status
 
-- All ten ports build, package and install on OpenBSD 8.0/arm64 with the base
+- The ten Hyprland ports build, package and install on OpenBSD 8.0/arm64 with the base
   compiler, from unmodified upstream sources: there are no `patches/`.
   `portcheck` is clean. `port-lib-depends-check` is clean except for one
   complaint on `wayland/hyprland` that `libinotify` is "not reachable";
@@ -31,6 +33,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   because the build VM has no graphics device: QEMU offers none that OpenBSD
   has a DRM driver for. **It has not drawn a frame yet.** That needs a
   machine with an Intel or AMD GPU.
+- `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
+  is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
+  included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
+  runs on arm64; `portcheck` complains only about one long line that the
+  original port has too.
 - Not built on amd64 yet. The ports have nothing architecture-specific in
   them, but that is an expectation, not a test result.
 

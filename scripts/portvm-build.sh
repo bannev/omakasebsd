@@ -15,13 +15,14 @@ MIRROR=$(cat /etc/installurl)
 # In dependency order.
 PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprlang wayland/hyprland-protocols wayland/hyprcursor
-    wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland"
+    wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland
+    devel/crush"
 
 DEPS="cmake ninja portcheck abseil-cpp cairo e2fsprogs epoll-shim giflib
-    glslang hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
+    glslang go hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
     libheif libinotify libinput-openbsd libjxl libmagic librsvg
     libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
-    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 wayland
+    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip wayland
     wayland-protocols xcb-util-errors xwayland"
 
 step() {
