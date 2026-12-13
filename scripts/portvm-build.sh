@@ -1,8 +1,9 @@
 #!/bin/sh
 #
-# Runs as root on the machine that builds the ports: the ports VM
-# ("portvm.sh build") or a real one ("repo.sh build"). Prepares it and builds
-# all ports in ports/; progress goes to /home/build.log.
+# Runs as root on the machine that builds the ports for the package
+# repository ("repo.sh build"). Prepares it and builds all ports in ports/;
+# progress goes to /home/build.log. To build on the machine you work on, as
+# a normal user, see ports.sh.
 #
 # Dependencies that the OpenBSD ports tree has are installed as packages, so
 # only our own ports are compiled.

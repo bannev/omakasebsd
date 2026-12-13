@@ -7,9 +7,9 @@
 #
 #   -n  build the site in work/pkg-site and stop, without pushing
 #
-# The packages are taken from work/packages/<arch>/ours/, where
-# "scripts/portvm.sh packages" puts them, for every architecture that has
-# any, and signed with our package key. The site mirrors the layout of an
+# Runs on an OmakaseBSD machine. The packages are taken from
+# work/packages/<arch>/ours/, where "scripts/ports.sh build" puts them, for
+# every architecture that has any, and signed with our package key. The site mirrors the layout of an
 # OpenBSD mirror:
 #
 #   <release>/packages/<arch>/*.tgz
@@ -23,10 +23,8 @@
 #
 # The secret key is $PKG_KEY, by default
 # ~/.config/omakasebsd/omakasebsd-<rel>-pkg.sec; it is never in a
-# repository. pkg_sign(1) exists on OpenBSD only, so the signing happens in
-# the ports VM, which must be running (scripts/portvm.sh start): packages
-# and key are copied there, and the key is overwritten and removed again.
-# One VM signs for every architecture.
+# repository. pkg_sign(1) signs with it in place; one machine signs for
+# every architecture.
 #
 # The repository holds one commit: every publish replaces it, because the
 # history of binary packages is of no use and would only grow.
@@ -46,7 +44,9 @@ SITE=$ROOT/work/pkg-site
 KEYNAME=omakasebsd-$(echo "$OPENBSD_VERSION" | tr -d .)-pkg
 PKG_KEY=${PKG_KEY:-$HOME/.config/omakasebsd/$KEYNAME.sec}
 PUBKEY=$ROOT/signify/$KEYNAME.pub
-VM=$ROOT/scripts/portvm.sh
+
+[ "$(uname -s)" = OpenBSD ] ||
+	{ echo "this runs on an OmakaseBSD machine, not on $(uname -s)" >&2; exit 1; }
 
 [ -f "$PKG_KEY" ] || { echo "no signing key $PKG_KEY" >&2; exit 1; }
 [ -f "$PUBKEY" ] || { echo "no public key $PUBKEY" >&2; exit 1; }
@@ -61,14 +61,7 @@ echo "$PKG_HOST" >"$SITE/CNAME"
 cp "$PUBKEY" "$SITE/"
 
 sign() {	# sign srcdir dstdir: sign every package of srcdir into dstdir
-	"$VM" ssh 'rm -rf /home/sign && mkdir -m 700 /home/sign /home/sign/in \
-	    /home/sign/out'
-	tar -cf - -C "$1" . | "$VM" ssh 'tar -xf - -C /home/sign/in'
-	"$VM" ssh "umask 077; cat >/home/sign/$KEYNAME.sec" <"$PKG_KEY"
-	"$VM" ssh "cd /home/sign && pkg_sign -s signify2 -s /home/sign/$KEYNAME.sec \
-	    -o out -S in; _r=\$?; rm -P $KEYNAME.sec; exit \$_r"
-	"$VM" ssh 'tar -cf - -C /home/sign/out .' | tar -xf - -C "$2"
-	"$VM" ssh 'rm -rf /home/sign'
+	pkg_sign -s signify2 -s "$PKG_KEY" -o "$2" -S "$1"
 }
 
 page() {	# page title: HTML head on stdout
@@ -88,8 +81,7 @@ for _o in "$ROOT"/work/packages/*/ours; do
 		{ echo "signing $_a failed" >&2; exit 1; }
 	(
 		cd "$_d"
-		shasum -a 256 -- *.tgz |
-		    awk '{ print "SHA256 (" $2 ") = " $1 }' >SHA256
+		sha256 -- *.tgz >SHA256
 		# pkg_add takes the package names from the links.
 		{
 			page "OmakaseBSD packages: $OPENBSD_VERSION/$_a"

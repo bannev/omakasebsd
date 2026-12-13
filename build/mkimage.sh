@@ -1,13 +1,13 @@
 #!/bin/sh
 #
 # Build the OmakaseBSD install image from the OpenBSD install image.
-# Runs as root on OpenBSD; build/image.sh runs it on the builder.
+# Runs as root on OpenBSD; build/image.sh runs it.
 #
-# usage: mkimage.sh outdisk indisk dir
+# usage: mkimage.sh outimage inimage dir
 #
-#   outdisk  empty disk to build the image on, e.g. sd1
-#   indisk   disk holding the OpenBSD install image, e.g. sd2
-#   dir      directory with the build input:
+#   outimage  file of the wanted size to build the image in
+#   inimage   the OpenBSD install image
+#   dir       directory with the build input:
 #              distrib/     patched OpenBSD source (only distrib/ is needed)
 #              SHA256.sig   OpenBSD's signed checksums of the sets
 #              firmware/    firmware packages to bundle
@@ -32,9 +32,9 @@
 
 set -eu
 
-[ $# -eq 3 ] || { echo "usage: mkimage.sh outdisk indisk dir" >&2; exit 1; }
-OUT=$1
-IN=$2
+[ $# -eq 3 ] || { echo "usage: mkimage.sh outimage inimage dir" >&2; exit 1; }
+OUTIMG=$1
+INIMG=$2
 DIR=$3
 
 OSREV=$(sysctl -n kern.osrelease)
@@ -51,11 +51,19 @@ cleanup() {
 	[ -z "${VND-}" ] || vnconfig -u "$VND" 2>/dev/null || true
 	umount $DSTMNT 2>/dev/null || true
 	umount $SRCMNT 2>/dev/null || true
+	[ -z "${OUT-}" ] || vnconfig -u "$OUT" 2>/dev/null || true
+	[ -z "${IN-}" ] || vnconfig -u "$IN" 2>/dev/null || true
 	rm -rf "$TMP"
 }
 trap cleanup EXIT
 
 mkdir $SRCMNT $DSTMNT $RDMNT
+
+# The two images as disks, the way OpenBSD's own release build does it
+# (distrib/amd64/iso). With the ramdisk further down that is three of the
+# four vnd(4) devices of a stock kernel.
+OUT=$(vnconfig "$OUTIMG")
+IN=$(vnconfig "$INIMG")
 
 # Partition the disk.
 fdisk -yi -b 960 -f /usr/mdec/mbr $OUT >/dev/null
@@ -113,14 +121,24 @@ mkdir $DSTMNT/packages
 install -c -m 644 -o root -g wheel "$DIR"/packages/* $DSTMNT/packages
 df -k $DSTMNT | sed 1d
 umount $DSTMNT
+
+# The base system's firmware, from the base set: /etc/firmware of the
+# machine this runs on also holds what fw_update(8) has installed there.
+# MKIMAGE_BASEFW names a directory to take it from instead.
+BASEFW=${MKIMAGE_BASEFW:-$TMP/base/etc/firmware}
+if [ -z "${MKIMAGE_BASEFW-}" ]; then
+	mkdir "$TMP/base"
+	tar -xzf $SRCMNT/$OSREV/$ARCH/base$(echo $OSREV | tr -d .).tgz \
+	    -C "$TMP/base" ./etc/firmware
+fi
+ls "$BASEFW"/* >/dev/null 2>&1 ||
+	{ echo "mkimage: no firmware in $BASEFW" >&2; exit 1; }
 umount $SRCMNT
 
 # The firmware filesystem.
 newfs -q -O 1 -m 0 -o space /dev/r${OUT}b
 mount /dev/${OUT}b $DSTMNT
-# The base system's firmware, from MKIMAGE_BASEFW if the machine this runs on
-# has more in /etc/firmware than the base system brings.
-cp -p ${MKIMAGE_BASEFW:-/etc/firmware}/* $DSTMNT
+cp -p "$BASEFW"/* $DSTMNT
 for _f in "$DIR"/firmware/*.tgz; do
 	mkdir "$TMP/fw"
 	tar -xzf "$_f" -C "$TMP/fw" firmware
@@ -130,5 +148,10 @@ done
 chown -R root:wheel $DSTMNT
 df -k $DSTMNT | sed 1d
 umount $DSTMNT
+
+vnconfig -u "$IN"
+IN=
+vnconfig -u "$OUT"
+OUT=
 
 echo "mkimage: done"

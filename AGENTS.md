@@ -25,12 +25,14 @@ Building and testing are done natively on OmakaseBSD machines, no longer in
 VMs on a Mac. This covers the install image, the packages from our ports and
 the QEMU install tests.
 
-- On a Mac, do not create or start the builder VM (`build/vm.sh`,
-  `build/image.sh`, `build/packages.sh`), the ports VM (`scripts/portvm.sh`)
-  or the test VM (`test/run.sh`).
-- The scripts under `build/` and `scripts/` still work through VMs they
-  start themselves; porting them to run directly on an OmakaseBSD machine is
-  open work (see "Not there yet" in `HACKING.md`).
+- The build scripts (`build/image.sh`, `build/packages.sh`,
+  `scripts/ports.sh`, `scripts/pkg-publish.sh`) use the machine's own
+  OpenBSD tools and refuse to run on anything else. Do not work around that
+  with a VM.
+- On a Mac, do not start the test VM (`test/run.sh`) either.
+- The build scripts were ported from a VM-based flow without a machine to
+  run them on. Until `HACKING.md` no longer says so, treat them as not yet
+  run natively.
 - If a build or test step cannot be done under this rule, say so and stop
   there. Do not fall back to a VM on the Mac.
 - Editing, the patch stack (`scripts/src.sh`) and the website are fine on a
@@ -74,6 +76,9 @@ the QEMU install tests.
 
     scripts/fetch.sh src.tar.gz amd64/install80.img   # verified downloads
     scripts/src.sh init | refresh | status            # the patch stack
+    scripts/ports.sh build [port ...]                 # our ports, natively
+    build/packages.sh                                 # bundled packages
+    build/image.sh                                    # the install image
     test/run.sh [install | boot | all | mirror | upstream]   # not on a Mac
     test/watch.sh                                     # follow test consoles
 

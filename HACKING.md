@@ -10,7 +10,8 @@
     ports/            OpenBSD ports we add (Hyprland), see ports/README.md
     test/             QEMU install and boot test
     site/             files for the installed system (not on the image yet)
-    work/             downloads, unpacked source, VM disks, logs (not tracked)
+    work/             downloads, unpacked source, ports tree, packages,
+                      test disks, logs (not tracked)
 
 ## Where to build and test
 
@@ -19,12 +20,17 @@ are no longer done on a Mac, and not in VMs on one: no builder VM, no ports
 VM and no QEMU test VM there. A Mac is still fine for editing, for the patch
 stack (`scripts/src.sh`) and for the website.
 
-The scripts have not caught up with this. `build/image.sh`,
-`build/packages.sh` and `scripts/portvm.sh` still hand every step that needs
-OpenBSD to a VM they start themselves, and nothing here has been run on an
-OmakaseBSD machine as the host yet. The sections below describe what the
-scripts do today; porting them to run directly on the machine is listed
-under "Not there yet".
+The build scripts (`build/image.sh`, `build/packages.sh`,
+`scripts/ports.sh`, `scripts/pkg-publish.sh`) use the machine's own OpenBSD
+tools and refuse to run anywhere else: the machine must run the OpenBSD
+release and architecture named in `upstream.conf`. They run as a normal
+user and call `doas` for the steps that need root, so the user must be
+allowed to use it.
+
+These scripts were ported from a flow that did the same steps in VMs, and
+the port was written on a machine that cannot run them. **They have not been
+run natively yet.** Expect to fix things on the first run, and remove this
+paragraph once they have been seen working.
 
 ## Host requirements
 
@@ -61,26 +67,23 @@ it.
 
 ## Building the install image
 
-The build needs OpenBSD tools (`rdsetroot`, `vnconfig`, FFS). An OmakaseBSD
-machine has them, but the scripts do not use them directly yet: that part
-still runs in a builder VM, which they start with QEMU. Create it once; it
-is a stock OpenBSD install made from the pinned install image:
+The build needs OpenBSD tools (`rdsetroot`, `vnconfig`, FFS), which is why
+it runs on an OmakaseBSD machine. First build our ports and collect the
+packages that go on the image, see below:
 
-    build/vm.sh create
-
-Then collect the packages that go on the image, see below:
-
+    scripts/ports.sh build
     build/packages.sh
 
 Then, with `work/src` set up:
 
     build/image.sh
 
-writes `work/out/omakasebsd80.img`. It boots the builder with an empty image
-file and the OpenBSD install image attached as disks and runs
-`build/mkimage.sh` there, which makes a new image with:
+writes `work/out/omakasebsd80.img`. It runs `build/mkimage.sh` as root,
+through `doas`, which attaches an empty image file and the OpenBSD install
+image as `vnd(4)` disks, the way OpenBSD's own release build does, and makes
+a new image with:
 
-- the EFI and BIOS boot loaders from the builder's `/usr/mdec`;
+- the EFI and BIOS boot loaders from the machine's `/usr/mdec`;
 - OpenBSD's ramdisk kernel, with the installer scripts in its ramdisk
   replaced by the ones from `work/src` (the files that
   `distrib/amd64/ramdisk_cd/list` names with `SCRIPT`);
@@ -96,7 +99,7 @@ file and the OpenBSD install image attached as disks and runs
   repository, which is in that directory too, and puts the repository in
   front of OpenBSD's in `PKG_PATH`, so `pkg_add -u` updates our packages;
 - a second filesystem (partition `b`) with that firmware unpacked, plus the
-  base system's. The front-end mounts it on `/etc/firmware` so that the
+  base system's, taken from the base set. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.
 
 The kernel itself and all sets are OpenBSD's binaries, unchanged. This is a
@@ -112,21 +115,16 @@ reason, update the committed checksum file from the mirror.
 
 The packages to install are named by `BUNDLED_PACKAGES` in `upstream.conf`.
 Those from our own ports must be in `work/packages/amd64/ours/` (see
-`ports/README.md` for building them) and are not signed. `build/packages.sh` gets the rest: it
-installs the named packages on the builder with a download cache, so that
-`pkg_add` resolves the dependencies and checks OpenBSD's signatures, and
-copies the cache to `work/packages/amd64/deps/`. Run it again after changing
-the list.
+`ports/README.md` for building them) and are not signed.
+`build/packages.sh` gets the rest without installing anything: it runs
+`pkg_add -n` with a download cache and an empty package database, so that
+`pkg_add` resolves the dependencies, fetches every one of them, also those
+the machine has installed, and checks OpenBSD's signatures. The cache
+becomes `work/packages/amd64/deps/`. Run it again after changing the list.
 
-`build/vm.sh start`, `stop` and `ssh` are there to poke around in the
-builder by hand. Always shut the builder down with `stop`: it waits for the
-kernel relink that every OpenBSD boot does, and powering off in the middle
-of that can leave the builder unbootable.
-
-The host ports for the builder's SSH and for the test's HTTP server are
-derived from the path of the checkout, so several checkouts can build and
-test on one machine at once. `OMAKASE_SSH_PORT` and `OMAKASE_HTTP_PORT`
-override them.
+The host port of the test's HTTP server is derived from the path of the
+checkout, so several checkouts can test on one machine at once.
+`OMAKASE_HTTP_PORT` overrides it.
 
 ## Testing
 
@@ -205,17 +203,14 @@ file to 100 MB and the site to about 1 GB.
 3. Run `scripts/src.sh refresh` if `work/src` has unsaved commits, remove
    `work/src`, then run `scripts/src.sh init`. Patches that no longer apply
    stop `git am`; resolve them in `work/src`, then `refresh`.
-4. Remove `work/builder` and run `build/vm.sh create`, so that the builder
-   runs the new release.
+4. Move the build machine to the new release, remove `work/ports` and
+   rebuild the ports and packages (`scripts/ports.sh build`,
+   `build/packages.sh`).
 5. Run `test/run.sh upstream`, then `build/image.sh` and `test/run.sh`.
 
 ## Not there yet
 
-- Native builds: `build/image.sh`, `build/packages.sh` and the ports build
-  (`scripts/portvm.sh`) still work through VMs. They are to run directly on
-  an OmakaseBSD machine. `build/packages.sh` cannot simply be run as it is:
-  it removes every installed package first, which is fine on a throwaway
-  builder and not on a machine somebody works on.
+- A first native run of the build scripts, see "Where to build and test".
 - The tests have not been run with an OmakaseBSD machine as the host.
 - Wifi on real hardware: written, not yet seen working.
 - The timezone: there is deliberately no question. It is UTC unless the

@@ -77,7 +77,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   original port has too.
 - Everything is built for amd64 too: the ten Hyprland ports in an emulated
   VM, Quickshell and Crush on real hardware.
-- `scripts/pkg-publish.sh` signs the built packages and publishes them to
+- `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
+  machine it runs on, an OmakaseBSD machine, and publishes them to
   the public package repository, https://pkg.omakasebsd.org/ (the
   `omakasebsd/pkg` repository on GitHub). The public key is
   `signify/omakasebsd-80-pkg.pub`; a system that installs from there needs
@@ -99,40 +100,37 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
 ## Building
 
-Ports are built natively on OmakaseBSD machines, no longer in a VM on a
-Mac. The tooling has not caught up: `scripts/portvm.sh` builds them in an
-OpenBSD VM that it installs and starts itself, and there is no script yet
-that builds them directly on the machine. `scripts/portvm-build.sh` is the
-part that runs on OpenBSD, as root. It is written for a throwaway system:
-it expects `ports/` as `/usr/ports/mystuff`, overwrites `/etc/mk.conf`,
-installs the build dependencies as packages and builds under `/home`. Read
-it before running it on a machine you work on.
+Ports are built natively on an OmakaseBSD machine, as a normal user who may
+use `doas`:
 
-What `scripts/portvm.sh` does:
+    scripts/ports.sh build                    # all ports, in dependency order
+    scripts/ports.sh build wayland/hyprland   # or only the named ones
 
-    scripts/portvm.sh install     # once: unattended OpenBSD install, ~5 minutes
-    scripts/portvm.sh start
-    scripts/portvm.sh build       # runs in the background in the VM
-    scripts/portvm.sh ssh tail /home/build.log
-    scripts/portvm.sh packages    # copies them to work/packages/<arch>/ours/
+`scripts/ports.sh` was ported from a script that did the same in a VM and
+**has not been run natively yet**.
 
-The VM runs the host's architecture where the host can virtualize it,
-because an emulated VM is much slower. Set `PORTVM_ARCH=amd64` to get amd64
-anyway.
+`build` fetches the ports tree of the release on first use, verifies it and
+unpacks it to `work/ports/`; the framework's build directories, distfiles
+and packages live there too, so `/usr/ports` and `/etc/mk.conf` are not
+touched. Our ports are built where they are, in `ports/`:
+`PORTSDIR_PATH` puts that directory in front of the tree. The script
+installs the build dependencies as packages, then builds, packages and
+installs our ports one after the other, because the later ones need the
+earlier ones installed. That order is the order of the table above. The
+package files end up in `work/packages/<arch>/ours/`, and the build logs in
+`work/ports-log/`.
 
-`build` copies `ports/` to `/usr/ports/mystuff` and runs
-`scripts/portvm-build.sh` in the VM. That unpacks and verifies the ports tree
-of the release on first use, installs the dependencies as packages, and
-builds our ports in dependency order, which is the order of the table above.
-On arm64 with eight virtualized CPUs the Hyprland build itself takes about
-five minutes.
+`scripts/repo.sh build` is a second way, for the package repository: it
+copies `ports/` to another OmakaseBSD machine over ssh and runs
+`scripts/portvm-build.sh` there as root, which builds in
+`/usr/ports/mystuff` and writes `/etc/mk.conf`. See "Package repository" in
+`HACKING.md`.
 
-To work on a single port, `scripts/portvm.sh push`, then in the VM:
+To work on a single port, `make` runs make(1) in its directory with the
+same settings:
 
-    cd /usr/ports/mystuff/wayland/hyprland && make reinstall
-
-After changing a port in the VM, `scripts/portvm.sh pull` copies
-`/usr/ports/mystuff` back into `ports/`.
+    scripts/ports.sh make wayland/hyprland reinstall
+    scripts/ports.sh make wayland/hyprland update-plist
 
 ## Trying it on real hardware
 

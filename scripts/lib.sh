@@ -10,16 +10,35 @@ DL=$WORK/dl/$OPENBSD_VERSION
 PINNED=$ROOT/upstream/$OPENBSD_VERSION
 SRC=$WORK/src
 
-# Host ports for the builder's sshd and for serving response files. The
-# defaults are derived from the path of the checkout, so that several
-# checkouts (e.g. git worktrees) can build and test on one machine at once.
+# Host port for serving response files to the test VM. The default is
+# derived from the path of the checkout, so that several checkouts (e.g. git
+# worktrees) can test on one machine at once.
 _h=$(printf %s "$ROOT" | cksum | cut -d' ' -f1)
-: "${OMAKASE_SSH_PORT:=$((2200 + _h % 500))}"
 : "${OMAKASE_HTTP_PORT:=$((8800 + _h % 500))}"
 
 die() {
 	echo "${0##*/}: $*" >&2
 	exit 1
+}
+
+# Builds run natively: stop unless this is an OpenBSD system of the release
+# and architecture named in upstream.conf, which an OmakaseBSD machine is.
+need_native() {
+	[ "$(uname -s)" = OpenBSD ] ||
+		die "this runs on an OmakaseBSD machine, not on $(uname -s)"
+	[ "$(uname -r)" = "$OPENBSD_VERSION" ] ||
+		die "this machine runs $(uname -r), the build is for $OPENBSD_VERSION"
+	[ "$(machine)" = "$OPENBSD_ARCH" ] ||
+		die "this machine is $(machine), the build is for $OPENBSD_ARCH"
+}
+
+# Run a command as root, with doas(1) unless we are root already.
+as_root() {
+	if [ "$(id -u)" -eq 0 ]; then
+		"$@"
+	else
+		doas "$@"
+	fi
 }
 
 # Print the SHA256 hash of file $1.

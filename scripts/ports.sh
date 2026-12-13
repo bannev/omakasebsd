@@ -1,0 +1,134 @@
+#!/bin/sh
+#
+# Build the ports in ports/ on this machine, with the OpenBSD ports
+# framework.
+#
+# usage: ports.sh build [port ...] | make port [make-argument ...] | tree
+#
+#   build  Build, package and install the named ports, e.g.
+#          "wayland/hyprland"; without names, all of them in dependency
+#          order. The package files are copied to work/packages/<arch>/ours/,
+#          where build/packages.sh and scripts/pkg-publish.sh look for them.
+#          After building single ports, remove older versions of their
+#          packages from there by hand.
+#          Logs go to work/ports-log/.
+#   make   Run make(1) in the directory of a port with the settings below,
+#          e.g. "ports.sh make wayland/hyprland update-plist".
+#   tree   Only fetch and unpack the ports tree.
+#
+# Runs on an OmakaseBSD machine, as a normal user; doas(1) is used to
+# install packages. Nothing outside the checkout is configured:
+#
+# - The ports tree of the release is unpacked under work/ports/, and the
+#   build directories, distfiles and packages of the framework live there
+#   too. /usr/ports and /etc/mk.conf are not needed; a mk.conf that sets
+#   variables of the ports framework can still get in the way.
+# - Our ports are built where they are, in ports/: PORTSDIR_PATH puts that
+#   directory in front of the tree.
+# - Build dependencies that OpenBSD has packages for are installed as
+#   packages, so only our own ports are compiled. Each port is installed
+#   once it is built, because the later ones need the earlier ones.
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
+. "$ROOT/scripts/lib.sh"
+
+PORTSDIR=$(mkdir -p "$WORK" && cd "$WORK" && pwd -P)/ports
+OURS=$WORK/packages/$OPENBSD_ARCH/ours
+LOGS=$WORK/ports-log
+
+# In dependency order.
+PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
+    wayland/hyprlang wayland/hyprland-protocols wayland/hyprcursor
+    wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland
+    wayland/quickshell wayland/omarchy devel/crush"
+
+# Packages the ports above need to build or to run. What is missing here is
+# built from the ports tree instead, which works but takes longer.
+DEPS="cmake ninja portcheck abseil-cpp cairo e2fsprogs epoll-shim giflib
+    glslang go hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
+    libheif libinotify libinput-openbsd libjxl libmagic librsvg
+    libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
+    pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip wayland
+    wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
+    qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
+    qt6-qtwayland vulkan-headers"
+
+step() {
+	echo "=== $(date +%H:%M:%S) $*"
+}
+
+# Fetch, verify and unpack the ports tree of the release.
+tree() {
+	[ -f "$PORTSDIR/Makefile" ] && return
+	step "ports tree"
+	"$ROOT/scripts/fetch.sh" ports.tar.gz
+	rm -rf "$PORTSDIR.tmp"
+	mkdir -p "$PORTSDIR.tmp"
+	tar -xzf "$DL/ports.tar.gz" -C "$PORTSDIR.tmp"
+	mv "$PORTSDIR.tmp/ports" "$PORTSDIR"
+	rmdir "$PORTSDIR.tmp"
+}
+
+# Run make in the directory of port $1 with the remaining arguments.
+port_make() {
+	_port=$1
+	shift
+	[ -f "$ROOT/ports/$_port/Makefile" ] || die "no port $_port in ports/"
+	_sudo=doas
+	[ "$(id -u)" -eq 0 ] && _sudo=
+	(cd "$ROOT/ports/$_port" &&
+	    make PORTSDIR="$PORTSDIR" PORTSDIR_PATH="$ROOT/ports:$PORTSDIR" \
+	    SUDO="$_sudo" "$@")
+}
+
+build() {
+	_all=false
+	# shellcheck disable=SC2086
+	[ $# -gt 0 ] || { _all=true; set -- $PORTS; }
+	for _p; do
+		[ -f "$ROOT/ports/$_p/Makefile" ] || die "no port $_p in ports/"
+	done
+	tree
+
+	step "dependencies"
+	# shellcheck disable=SC2086
+	as_root pkg_add -I $DEPS
+
+	mkdir -p "$LOGS" "$OURS"
+	for _p; do
+		step "$_p"
+		_log=$LOGS/$(echo "$_p" | tr / _).log
+		port_make "$_p" clean=all >/dev/null 2>&1 || true
+		port_make "$_p" reinstall >"$_log" 2>&1 ||
+			die "$_p failed, see $_log"
+	done
+
+	step "checks"
+	for _p; do
+		port_make "$_p" port-lib-depends-check 2>&1 | grep -v '^$' || true
+	done
+
+	# A build of everything replaces the collected packages, so that no
+	# older version of one stays behind next to the new one.
+	step "packages"
+	$_all && rm -f "$OURS"/*.tgz
+	for _p; do
+		for _f in $(port_make "$_p" show=PKGFILES); do
+			[ -f "$_f" ] || die "$_p: no package file $_f"
+			cp "$_f" "$OURS/"
+			echo "$OURS/${_f##*/}"
+		done
+	done
+	step "DONE"
+}
+
+need_native
+case ${1-} in
+build)	shift; build "$@";;
+make)	shift
+	[ $# -gt 0 ] || die "usage: ports.sh make port [make-argument ...]"
+	tree
+	port_make "$@";;
+tree)	tree;;
+*)	die "usage: ports.sh build [port ...] | make port [make-argument ...] | tree";;
+esac
