@@ -81,6 +81,10 @@ OpenBSD's base sets unmodified for now.
    the target. The installer scans, shows a network picker and writes
    `hostname.if` with `join`.
 4. **Sets on the image**, like upstream's `installXX.img`.
+5. **Packages on the image**: Hyprland, Crush and Kitty with everything they
+   depend on are bundled as package files, and a small patch has the
+   installer add them to the new system at the end of the install, without
+   a network. Log in on the console and run `start-hyprland`.
 
 ## Build and test
 
@@ -108,8 +112,9 @@ the volume:
 
 ## Later: the desktop layer
 
-The opinionated Omarchy-style part (packages, configs, desktop) goes into
-`siteXX.tgz` plus an `rc.firsttime` script, separate from the installer work.
+The opinionated Omarchy-style part starts with the packages the installer
+adds (see above). Configuration files and starting the desktop at login are
+still to come.
 
 ## Milestones
 
@@ -141,5 +146,7 @@ there is no wired link), a login name, one password and a confirmation, then
 installs OpenBSD 8.0 onto an encrypted disk on its own, offline, with the
 sets verified against OpenBSD's signature. A QEMU test installs it and boots
 the result, with BIOS and UEFI, with and without network. The wifi step has
-not been confirmed on real hardware yet. The timezone and the desktop layer
-are not done. See [HACKING.md](HACKING.md) for how to build and test.
+not been confirmed on real hardware yet. Hyprland, Crush and Kitty are
+installed, but Hyprland has not been seen drawing a frame on OpenBSD yet,
+and it is not configured or started automatically. The timezone is not
+done. See [HACKING.md](HACKING.md) for how to build and test.

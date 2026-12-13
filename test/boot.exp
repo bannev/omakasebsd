@@ -7,6 +7,8 @@
 # usage: boot.exp logfile level state qemu-command ...
 #
 # OMAKASE_TEST_PASSWORD is both the disk passphrase and the root password.
+# If OMAKASE_TEST_PACKAGES is set, also check that the packages it names are
+# installed.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -69,6 +71,18 @@ expect {
 	timeout		{ fail "/ is not on the $level volume" }
 }
 expect -re "# $"
+
+# The bundled packages, if the caller names them in OMAKASE_TEST_PACKAGES.
+if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
+	foreach pkg $env(OMAKASE_TEST_PACKAGES) {
+		send "pkg_info -q | grep -c '^$pkg-'\r"
+		expect {
+			-re "\n1\r"	{}
+			timeout		{ fail "package $pkg is not installed" }
+		}
+		expect -re "# $"
+	}
+}
 
 # The first boot relinks the kernel in the background; let that finish
 # rather than cut it off.

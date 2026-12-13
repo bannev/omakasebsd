@@ -60,6 +60,8 @@ expect {
 	"CONGRATULATIONS!"		{}
 	"Question has no answer"	{ fail "response file is incomplete" }
 	"The installation failed"	{ fail "install failed" }
+	"Installing packages failed"	{ fail "bundled packages did not install" }
+	"can't load library"	{ fail "a package script could not run" }
 	timeout		{ fail "install did not finish" }
 	eof		{ fail "QEMU exited during the install" }
 }

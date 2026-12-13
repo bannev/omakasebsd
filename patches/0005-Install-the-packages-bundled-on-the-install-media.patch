@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Sun, 13 Dec 2026 21:06:35 +0100
+Subject: [PATCH] Install the packages bundled on the install media
+
+If the install media has a packages directory, install the packages
+named in its 'install' file into the new system at the end of the
+install, from the package files in that directory, and run its 'setup'
+script there.
+---
+ distrib/miniroot/install.sub | 22 ++++++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 85811f2..ea84d19 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -2863,6 +2863,10 @@ install_sets() {
+ 			enable_ifs	# try again with firmwares
+ 		fi
+ 
++		# Remember the install media if it has bundled packages.
++		[[ -d /mnt2/packages ]] &&
++			PKGDEV=$(df /mnt2 | sed -n '2s/ .*//p')
++
+ 		# Set default to 'done' to leave the while-loop.
+ 		sane_install quiet || $AI && _d=done
+ 	done
+@@ -3054,6 +3058,23 @@ __EOT
+ 		) >/dev/null 2>&1 && echo " done." || echo " failed."
+ 	fi
+ 
++	# Install the packages bundled on the install media: those named in
++	# its packages/install, from the package files next to it, some of
++	# which are not signed. Then let its packages/setup configure the new
++	# system for them; its argument is the login name of the user.
++	if [[ -n $PKGDEV ]] && mount -o ro $PKGDEV /mnt/mnt; then
++		echo "Installing packages..."
++		# The programs that packages run when they are installed need
++		# the shared library hints, which are normally made at boot.
++		chroot /mnt /bin/ksh -c 'ldconfig /usr/X11R6/lib /usr/local/lib
++			PKG_PATH=/mnt/packages/ \
++			pkg_add -D unsigned -I -x $(</mnt/packages/install)' ||
++			echo "Installing packages failed."
++		[[ -f /mnt/mnt/packages/setup ]] &&
++			chroot /mnt /bin/sh /mnt/packages/setup "$ADMIN"
++		umount /mnt/mnt
++	fi
++
+ 	# Email installer questions and their answers to root on next boot.
+ 	prep_root_mail /tmp/i/$MODE.resp "$(hostname) $MODE response file"
+ 
+@@ -3666,6 +3687,7 @@ HTTP_LIST=/tmp/i/httplist
+ HTTP_SEC=/tmp/i/httpsec
+ INSTALL_METHOD=
+ NIFS=0
++PKGDEV=
+ export PS1="$MODE# "
+ PUB_KEY=/etc/signify/openbsd-${VERSION}-base.pub
+ ROOTDEV=

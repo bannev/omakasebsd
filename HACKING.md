@@ -54,6 +54,10 @@ the pinned install image:
 
     build/vm.sh create
 
+Then collect the packages that go on the image, see below:
+
+    build/packages.sh
+
 Then, with `work/src` set up:
 
     build/image.sh
@@ -70,6 +74,11 @@ file and the OpenBSD install image attached as disks and runs
   `SHA256.sig`, so the installer verifies them;
 - the firmware packages named by `BUNDLED_FIRMWARE` in `upstream.conf`. The
   installer adds them to the installed system;
+- a directory `packages` with the package files to bundle, the list of
+  those to install (`install`) and `build/pkg-setup.sh` as `setup`. At the
+  end of the install the installer mounts the media in the new system, runs
+  `pkg_add` there for the packages on the list, and then runs `setup` with
+  the login name of the user;
 - a second filesystem (partition `b`) with that firmware unpacked, plus the
   base system's. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.
@@ -84,6 +93,16 @@ Firmware packages are fetched from OpenBSD's firmware mirror and checked
 against the committed `upstream/<version>/firmware/SHA256.sig`. The mirror
 replaces packages when firmware is updated; when a download fails for that
 reason, update the committed checksum file from the mirror.
+
+The packages to install are named by `BUNDLED_PACKAGES` in `upstream.conf`.
+Those from our own ports must be in `work/packages/amd64/ours/`; they come
+from the ports VM (`PORTVM_ARCH=amd64 scripts/portvm.sh packages`, see
+`ports/README.md`) and are not signed. `build/packages.sh` gets the rest: it
+installs the named packages on the builder with a download cache, so that
+`pkg_add` resolves the dependencies and checks OpenBSD's signatures, and
+copies the cache to `work/packages/amd64/deps/`. Run it again after changing
+the list. Crush is OpenBSD's package for now, 0.96.1; our port of a newer
+version has not been built for amd64.
 
 `build/vm.sh start`, `stop` and `ssh` are there to poke around in the
 builder by hand. Always shut the builder down with `stop`: it waits for the
@@ -153,4 +172,6 @@ the disk question). Those need a real machine.
 - The timezone: there is deliberately no question. It is UTC unless the
   install is online and OpenBSD's mirror service guesses it; detecting it on
   the installed system is future work.
-- Signing the image with our own key.
+- Signing the image and our own packages with our own key.
+- The desktop: Hyprland is installed but not configured, not started at
+  login, and has not been seen working on real hardware.

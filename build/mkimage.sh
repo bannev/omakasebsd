@@ -11,13 +11,17 @@
 #              distrib/     patched OpenBSD source (only distrib/ is needed)
 #              SHA256.sig   OpenBSD's signed checksums of the sets
 #              firmware/    firmware packages to bundle
+#              packages/    packages to bundle, the list of those to
+#                           install ("install") and the script that sets
+#                           the new system up for them ("setup")
 #              sizes        "ROOTMB=<megabytes of the first partition>"
 #
 # The image is laid out like OpenBSD's, plus a second filesystem:
 #
 #   i  EFI system partition with the boot loader
-#   a  boot loader, ramdisk kernel, sets with their signed checksums, and
-#      the firmware packages, which the installer adds to the new system
+#   a  boot loader, ramdisk kernel, sets with their signed checksums, the
+#      firmware packages, which the installer adds to the new system, and
+#      the packages it installs there
 #   b  the unpacked firmware, base system's included, for the installer to
 #      mount on /etc/firmware so that the ramdisk kernel can load it
 #
@@ -105,6 +109,8 @@ mkdir -p $DSTMNT/$OSREV/$ARCH
 cp -p $SRCMNT/$OSREV/$ARCH/* $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR/SHA256.sig" $DSTMNT/$OSREV/$ARCH
 install -c -m 644 -o root -g wheel "$DIR"/firmware/*.tgz $DSTMNT
+mkdir $DSTMNT/packages
+install -c -m 644 -o root -g wheel "$DIR"/packages/* $DSTMNT/packages
 df -k $DSTMNT | sed 1d
 umount $DSTMNT
 umount $SRCMNT

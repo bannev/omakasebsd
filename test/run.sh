@@ -52,6 +52,10 @@ esac
 export OMAKASE_TEST_PASSWORD='correct horse battery staple'
 TEST_USER=chef
 
+# The packages the installer is expected to have installed. Stock OpenBSD,
+# the 'upstream' baseline, has none.
+export OMAKASE_TEST_PACKAGES="$BUNDLED_PACKAGES"
+
 for _t in $QEMU qemu-img expect python3 curl; do
 	command -v $_t >/dev/null 2>&1 || die "$_t not found"
 done
@@ -167,6 +171,6 @@ install)	install;;
 boot)		boot;;
 all)		install; boot;;
 mirror)		mirror;;
-upstream)	upstream_install; boot;;
+upstream)	unset OMAKASE_TEST_PACKAGES; upstream_install; boot;;
 *)		die "usage: run.sh [install | boot | all | mirror | upstream]";;
 esac
