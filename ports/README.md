@@ -61,8 +61,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 - The ten Hyprland ports also build on amd64 (in an emulated VM, so they
   have not been run there). Quickshell, Omarchy and Crush are not built on
   amd64 yet.
-- `scripts/pkg-publish.sh` publishes the built packages to the public
-  package repository, https://pkg.omakasebsd.org/. They are not signed yet.
+- `scripts/pkg-publish.sh` signs the built packages and publishes them to
+  the public package repository, https://pkg.omakasebsd.org/ (the
+  `omakasebsd/pkg` repository on GitHub). The public key is
+  `signify/omakasebsd-80-pkg.pub`; a system that installs from there needs
+  it in `/etc/signify/`.
 
 ## Known gaps
 
