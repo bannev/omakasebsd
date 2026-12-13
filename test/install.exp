@@ -1,11 +1,13 @@
 #!/usr/bin/expect -f
 #
-# Drive an unattended install over the serial console.
+# Drive an OmakaseBSD install over the serial console: answer the questions
+# of the installer front-end, then wait for the unattended install.
 #
-# usage: install.exp logfile response-file-url qemu-command ...
+# usage: install.exp logfile login-name qemu-command ...
 #
-# The VM must be started with -no-reboot, so that the installer's final
-# reboot ends the run.
+# The password is taken from OMAKASE_TEST_PASSWORD. The VM must have exactly
+# one disk besides the install image and be started with -no-reboot, so that
+# the installer's final reboot ends the run.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -13,47 +15,42 @@ proc fail {msg} {
 	exit 1
 }
 
+# Wait for prompt $what, then send $answer.
+proc answer {what answer} {
+	expect -ex $what {} \
+	    timeout { fail "no prompt '$what'" } \
+	    eof { fail "QEMU exited before prompt '$what'" }
+	send "$answer\r"
+}
+
 set log [lindex $argv 0]
-set url [lindex $argv 1]
+set user [lindex $argv 1]
 log_file -noappend $log
 spawn {*}[lrange $argv 2 end]
 
 # The boot loader talks to the BIOS console, which QEMU mirrors to the serial
 # line. Switch the loader and the kernel to the serial console proper.
 set timeout 300
-expect {
-	"boot>"		{}
-	timeout		{ fail "no boot loader prompt" }
-	eof		{ fail "QEMU exited before the boot loader prompt" }
-}
-send "set tty com0\r"
-expect {
-	"boot>"		{}
-	timeout		{ fail "no boot loader prompt on com0" }
-}
-send "boot\r"
+answer "boot>" "set tty com0"
+answer "boot>" "boot"
 
+# RETURN picks the default, the OmakaseBSD install. There is no keyboard
+# layout question on a serial console.
 set timeout 1800
-expect {
-	"(A)utoinstall or (S)hell?"	{}
-	timeout		{ fail "installer did not start" }
-	eof		{ fail "QEMU exited before the installer started" }
-}
-send "a\r"
+answer "(A)utoinstall or (S)hell?" ""
 
-expect {
-	"Response file location?"	{}
-	timeout		{ fail "installer did not ask for the response file" }
-}
-send "$url\r"
+set timeout 120
+answer "Your login name?" $user
+answer "Password? (will not echo)" $env(OMAKASE_TEST_PASSWORD)
+answer "Password? (again)" $env(OMAKASE_TEST_PASSWORD)
+answer "WILL BE ERASED. Continue?" "yes"
 
 # Everything from here on is unattended.
 set timeout 14400
 expect {
 	"CONGRATULATIONS!"		{}
 	"Question has no answer"	{ fail "response file is incomplete" }
-	"failed; check /tmp/ai/ai.log"	{ fail "autoinstall failed" }
-	"non-interactive mode aborted"	{ fail "response file not fetched" }
+	"The installation failed"	{ fail "install failed" }
 	timeout		{ fail "install did not finish" }
 	eof		{ fail "QEMU exited during the install" }
 }

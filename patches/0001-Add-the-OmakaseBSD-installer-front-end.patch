@@ -1,0 +1,296 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Sun, 13 Dec 2026 17:27:49 +0100
+Subject: [PATCH] Add the OmakaseBSD installer front-end
+
+omakase asks for the keyboard layout, a login name, one password and the
+target disk, writes an autoinstall(8) response file and hands over to the
+unattended installer. The password is used for the user, for root and as
+the passphrase of the encrypted root disk. It is the default choice at
+the installer prompt; the OpenBSD choices stay available.
+---
+ distrib/amd64/ramdisk_cd/list |   2 +
+ distrib/miniroot/dot.profile  |   6 +-
+ distrib/miniroot/omakase.sh   | 236 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 242 insertions(+), 2 deletions(-)
+ create mode 100644 distrib/miniroot/omakase.sh
+
+diff --git a/distrib/amd64/ramdisk_cd/list b/distrib/amd64/ramdisk_cd/list
+index 2daf2d0..0d63a5f 100644
+--- a/distrib/amd64/ramdisk_cd/list
++++ b/distrib/amd64/ramdisk_cd/list
+@@ -129,6 +129,8 @@ SCRIPT	${CURDIR}/../../miniroot/dot.profile	.profile
+ SCRIPT	${CURDIR}/../../miniroot/install.sub	install.sub
+ SCRIPT	${CURDIR}/../common/install.md		install.md
+ SPECIAL	chmod 755 install.sub
++SCRIPT	${CURDIR}/../../miniroot/omakase.sh	omakase
++SPECIAL	chmod 755 omakase
+ SYMLINK	install.sub				autoinstall
+ SYMLINK	install.sub				install
+ SYMLINK	install.sub				upgrade
+diff --git a/distrib/miniroot/dot.profile b/distrib/miniroot/dot.profile
+index d8a9cdc..38c3c81 100644
+--- a/distrib/miniroot/dot.profile
++++ b/distrib/miniroot/dot.profile
+@@ -124,7 +124,8 @@ __EOT
+ 	fi
+ 
+ 	while :; do
+-		read REPLY?'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell? '
++		echo "Press RETURN to install OmakaseBSD, or choose an OpenBSD action."
++		read REPLY?'(O)makaseBSD, (I)nstall, (U)pgrade, (A)utoinstall or (S)hell? [O] '
+ 
+ 		# Begin the automatic installation if the timeout has expired.
+ 		if $timeout; then
+@@ -136,7 +137,8 @@ __EOT
+ 			stop_timeout
+ 		fi
+ 
+-		case $REPLY in
++		case ${REPLY:-o} in
++		[oO]*)	/omakase && break;;
+ 		[aA]*)	/autoinstall && break;;
+ 		[iI]*)	/install && break;;
+ 		[uU]*)	/upgrade && break;;
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+new file mode 100644
+index 0000000..c23bd14
+--- /dev/null
++++ b/distrib/miniroot/omakase.sh
+@@ -0,0 +1,236 @@
++#!/bin/ksh
++#
++# OmakaseBSD installer front-end.
++#
++# Ask the few questions that cannot be decided for the user, write the
++# answers to an autoinstall(8) response file and hand over to the unattended
++# installer, which installs from the sets on the install media onto an
++# encrypted root disk and reboots.
++
++VNAME=$(sysctl -n kern.osrelease)
++VERSION="${VNAME%.*}${VNAME#*.}"
++ARCH=$(sysctl -n hw.machine)
++
++OMA_HOSTNAME=omakasebsd
++RESPFILE=/auto_install.conf
++
++# Ask question $1 with optional default answer $2 and store the answer in
++# the global variable $resp.
++ask() {
++	read -r resp?"$1${2:+ [$2]} " || exit 1
++	: ${resp:=$2}
++}
++
++# Ask question $1 without echoing the answer and store it in $resp.
++# Preserve whitespace in the input.
++ask_secret() {
++	stty -echo
++	IFS= read -r resp?"$1 "
++	stty echo
++	echo
++}
++
++# Create devices passed as arguments.
++make_dev() {
++	[[ -z $(cd /dev && sh MAKEDEV "$@" 2>&1) ]]
++}
++
++# Return disk devices found in hw.disknames.
++get_disks() {
++	local _d
++
++	(IFS=,
++	for _d in $(sysctl -n hw.disknames); do
++		echo "${_d%%:*}"
++	done) | sed -n '/^[sw]d[0-9][0-9]*$/p'
++}
++
++# Return description and size of disk $1.
++disk_info() {
++	local _d=$1 _i _s
++
++	_i=$(dmesg | sed -n '/^'$_d' at /h;${g;s/^.*<\(.*\)>.*$/\1/p;}')
++	_i=${_i##+([[:space:],])}
++	_i=${_i%%+([[:space:],])}
++	make_dev $_d
++	_s=$(disklabel -dpg $_d 2>/dev/null |
++		sed -n 's/.*# total bytes: \(.*\)/\1/p')
++	echo "${_i:-unknown}${_s:+, $_s}"
++}
++
++# Find the disk with the install sets and store its name in $MEDIA.
++find_media() {
++	local _d
++
++	MEDIA=
++	for _d in $(get_disks); do
++		make_dev $_d || continue
++		mount -o ro /dev/${_d}a /mnt2 2>/dev/null || continue
++		[[ -f /mnt2/$VNAME/$ARCH/base$VERSION.tgz ]] && MEDIA=$_d
++		umount /mnt2
++		[[ -n $MEDIA ]] && return
++	done
++	return 1
++}
++
++# Ask for the keyboard layout, apply it and store it in $KBD.
++# Nothing to do on a serial console.
++ask_keyboard() {
++	local _layouts
++
++	KBD=
++	[[ -n $(dmesg | sed -n '/^\([^ ]*\).*: console$/s//\1/p') ]] && return
++	[[ -x /sbin/kbd ]] || return
++
++	_layouts=$(kbd -l | egrep -v "^(user|tables|encoding)")
++	make_dev $(dmesg | sed -n '/^wskbd[0-9]* /s/ .*//p')
++	while :; do
++		ask "Keyboard layout? ('?' for list)" default
++		case $resp in
++		\?)	echo $_layouts
++			;;
++		default)
++			return
++			;;
++		*)	kbd -q "$resp" && KBD=$resp && return
++			;;
++		esac
++	done
++}
++
++# Ask for the login name and store it in $USERNAME.
++ask_user() {
++	while :; do
++		ask "Your login name? (lower-case, e.g. 'puffy')"
++		case $resp in
++		root|daemon|operator|bin|build|sshd|www|nobody|ftp)
++			;;
++		[a-z]*([-a-z0-9_]))
++			((${#resp} <= 31)) && break
++			;;
++		esac
++		echo "'$resp' is not a usable login name."
++	done
++	USERNAME=$resp
++}
++
++# Ask for the password twice and store it in $PASSWORD. It becomes the
++# password of the user and of root and the passphrase of the disk.
++ask_password() {
++	cat <<__EOT
++
++Choose one password. It unlocks the encrypted disk when the computer starts
++and is the password of $USERNAME and of root.
++__EOT
++	while :; do
++		ask_secret "Password? (will not echo)"
++		PASSWORD=$resp
++		case $PASSWORD in
++		'')	echo "The password must not be empty."
++			continue
++			;;
++		[[:blank:]]*|*[[:blank:]])
++			echo "The password must not start or end with a blank."
++			continue
++			;;
++		'*************')
++			echo "This password is not usable."
++			continue
++			;;
++		esac
++		ask_secret "Password? (again)"
++		[[ $resp == "$PASSWORD" ]] && break
++		echo "Passwords do not match, try again."
++	done
++}
++
++# Pick the disk to install to and store its name in $ROOTDISK. Ask if there
++# is more than one candidate, and always ask before erasing.
++ask_disk() {
++	local _d _disks
++
++	for _d in $(get_disks); do
++		[[ $_d == "$MEDIA" ]] || _disks="$_disks $_d"
++	done
++	set -- $_disks
++	if (($# == 0)); then
++		echo "No disk to install to was found."
++		return 1
++	fi
++
++	echo
++	ROOTDISK=$1
++	while (($# > 1)); do
++		echo "Available disks are:"
++		for _d in $_disks; do
++			echo "    $_d: $(disk_info $_d)"
++		done
++		ask "Which disk do you want to install to?"
++		for _d in $_disks; do
++			[[ $_d == "$resp" ]] && ROOTDISK=$_d && break 2
++		done
++		echo "'$resp' is not one of the disks."
++	done
++
++	echo "OmakaseBSD will be installed to $ROOTDISK ($(disk_info $ROOTDISK))."
++	ask "ALL DATA ON $ROOTDISK WILL BE ERASED. Continue? (yes or no)" no
++	[[ $resp == yes ]]
++}
++
++# Write the response file for the unattended installer.
++# Questions that are not listed get the default answer.
++write_respfile() {
++	local _pt=whole
++
++	# Use GPT if the machine was booted via UEFI. The question is asked
++	# twice, for the disk and for the encrypted volume on top of it.
++	dmesg | grep -q '^efi0 at bios0' && _pt=gpt
++
++	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
++Password for root account = $PASSWORD
++Start sshd(8) by default = no
++Setup a user = $USERNAME
++Password for user $USERNAME = $PASSWORD
++Which disk is the root disk = $ROOTDISK
++Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
++New passphrase = $PASSWORD
++or (E)dit = $_pt
++or (E)dit = $_pt
++Location of sets = disk
++Is the disk partition already mounted = no
++Which disk contains the install media = $MEDIA
++Which $MEDIA partition has the install sets = a${KBD:+
++Choose your keyboard layout = $KBD}" >$RESPFILE)
++}
++
++cat <<__EOT
++
++Welcome to OmakaseBSD, based on OpenBSD $VNAME.
++
++A few questions, then the installation runs on its own.
++You can abort at any prompt with Control-C.
++
++__EOT
++
++trap 'stty echo; echo; exit 1' INT
++
++if ! find_media; then
++	echo "The install media with the OpenBSD $VNAME sets was not found."
++	exit 1
++fi
++
++ask_keyboard
++ask_user
++ask_password
++ask_disk || exit 1
++write_respfile
++unset PASSWORD
++
++trap - INT
++echo
++
++# Reboots into the new system on success and returns on failure.
++/autoinstall
++rm -f $RESPFILE /tmp/ai/ai*.conf*
++echo "The installation failed; see /tmp/ai/ai.log for details."
++exit 1

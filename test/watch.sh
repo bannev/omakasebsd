@@ -1,6 +1,7 @@
 #!/bin/sh
 #
-# Follow the serial console of a running (or the next) test VM.
+# Follow the serial consoles of the test VM and the builder VM, for runs in
+# progress and later ones.
 #
 # usage: watch.sh
 #
@@ -10,6 +11,7 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/scripts/lib.sh"
 
-mkdir -p "$WORK/test"
-cd "$WORK/test"
-exec tail -n +1 -F install.log boot.log
+mkdir -p "$WORK/test" "$WORK/builder"
+cd "$WORK"
+exec tail -n 20 -F test/install.log test/boot.log \
+    builder/install.log builder/console.log

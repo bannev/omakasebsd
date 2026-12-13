@@ -9,5 +9,3 @@ Do not edit these files by hand. Work in `work/src` and regenerate them:
     scripts/src.sh init       # unpack upstream, apply the stack
     cd work/src               # edit, git commit (or rebase to reorder/squash)
     scripts/src.sh refresh    # rewrite patches/ from the commits
-
-The stack is empty so far.

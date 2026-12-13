@@ -54,8 +54,8 @@ OpenBSD's base sets unmodified for now.
   (currently 8.0). Our changes are a small patch stack on top of the release
   source, so moving to the next release is a rebase of that stack.
 - **Changes confined to the installer.** We touch `distrib/miniroot/`
-  (`install.sub`, `dot.profile`) and `distrib/amd64/` (ramdisk contents, image
-  layout), nothing else.
+  (`install.sub`, `dot.profile`, and our front-end `omakase.sh`) and
+  `distrib/amd64/` (ramdisk contents, image layout), nothing else.
 - **Upstream sets, unmodified.** `base`, `comp`, `x*` and friends are
   OpenBSD's own. That keeps `pkg_add`, `syspatch` and upstream packages
   working. We touch the kernel or userland only once there is a concrete
@@ -79,13 +79,14 @@ OpenBSD's base sets unmodified for now.
 
 ## Build and test
 
-- **Build host**: OpenBSD cannot be cross-built from macOS or Linux, so the
-  ramdisk and image are built on an OpenBSD/amd64 VM or machine. Only the
-  ramdisk and image are rebuilt, not the whole system.
+- **Build host**: the image is put together with OpenBSD tools, in an
+  OpenBSD/amd64 VM that the build scripts create and drive from macOS or
+  Linux. Nothing is compiled so far: we replace the installer scripts inside
+  OpenBSD's own ramdisk kernel.
 - **Testing**: scripted QEMU installs over the serial console for regression
   tests. Wifi cannot be tested in a VM and needs real hardware.
-- **Signing**: the image and the site set are signed with our own
-  `signify(1)` keys.
+- **Signing**: the image and the site set are to be signed with our own
+  `signify(1)` keys (not done yet).
 
 ## Later: the desktop layer
 
@@ -117,6 +118,9 @@ Design context lives in `PRODUCT.md`, `DESIGN.md` and `.impeccable/`.
 
 ## Status
 
-Early setup. The repository has the pinned upstream release, an (empty) patch
-stack and a QEMU test that runs an unattended, encrypted install of stock
-OpenBSD. We do not build our own image yet. See [HACKING.md](HACKING.md).
+Milestone 1 is reached: `build/image.sh` produces an install image that asks
+for a login name, one password and a confirmation, then installs OpenBSD 8.0
+onto an encrypted disk on its own, with the sets verified against OpenBSD's
+signature. A QEMU test installs it and boots the result. Wifi, the timezone
+and the desktop layer are not done. See [HACKING.md](HACKING.md) for how to
+build and test.

@@ -5,7 +5,7 @@
 #
 # usage: boot.exp logfile qemu-command ...
 #
-# Credentials come from OMAKASE_TEST_PASSPHRASE and OMAKASE_TEST_ROOTPASS.
+# OMAKASE_TEST_PASSWORD is both the disk passphrase and the root password.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -27,7 +27,7 @@ expect {
 # The boot loader reads the BIOS keyboard buffer, which holds 15 keys. Type
 # slowly, or the end of the passphrase is dropped.
 set send_slow {1 0.1}
-send -s "$env(OMAKASE_TEST_PASSPHRASE)\r"
+send -s "$env(OMAKASE_TEST_PASSWORD)\r"
 
 # The first boot also runs rc.firsttime, which can take a while.
 set timeout 7200
@@ -42,7 +42,7 @@ expect {
 	"Password:"	{}
 	timeout		{ fail "no password prompt" }
 }
-send "$env(OMAKASE_TEST_ROOTPASS)\r"
+send "$env(OMAKASE_TEST_PASSWORD)\r"
 
 set timeout 300
 expect {
@@ -67,8 +67,10 @@ expect {
 }
 expect -re "# $"
 
-send "halt -p\r"
-set timeout 600
+# The first boot relinks the kernel in the background; let that finish
+# rather than cut it off.
+send "while pgrep -qf reorder_kernel; do sleep 2; done; halt -p\r"
+set timeout 1800
 expect {
 	eof		{}
 	timeout		{ fail "system did not power off" }
