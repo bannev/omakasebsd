@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OmakaseBSD — OpenBSD, chef's choice</title>
-<meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution: a finished, encrypted, thinned desktop that is a good home for AI coding agents. Version 0.1 starts with the installer.">
+<meta name="description" content="OmakaseBSD is an opinionated OpenBSD distribution being built as a finished, encrypted, thinned desktop and a safe home for AI coding agents. Version 0.1 starts with the installer.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="OmakaseBSD — OpenBSD, chef's choice">
-<meta property="og:description" content="An opinionated OpenBSD distribution. The careful system, served as a finished one.">
+<meta property="og:description" content="An opinionated OpenBSD distribution in the making: the careful system, served as a finished one.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -33,7 +33,7 @@
 <section class="stage" id="top" aria-labelledby="hero-title">
   <div class="stage-copy">
     <h1 id="hero-title" class="display"><span class="g">OpenBSD.</span><span class="m">Chef's choice.</span></h1>
-    <p class="lede">OmakaseBSD takes the most careful operating system there is and serves it finished: installed in minutes, encrypted without asking, a desktop that is ready when you log in, and a system built to be a safe home for AI coding agents.</p>
+    <p class="lede">OmakaseBSD is being built to take the most careful operating system there is and serve it finished: an encrypted, offline install with working wifi, a desktop ready when you log in, and a system designed as a safe home for AI coding agents.</p>
     <div class="actions">
       <a class="btn btn-solid" href="https://github.com/omakasebsd">follow the build <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></a>
       <a class="btn-text" href="#menu">read the menu <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" class="fill"/></svg></a>
@@ -47,27 +47,27 @@
       <span class="set-meta">openbsd 8.0 · amd64</span>
     </div>
     <div class="mixer" role="tablist" aria-label="Layers of the distribution">
-      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · in progress" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works.">
-        <span class="ch-name">first boot</span><span class="steps" aria-hidden="true"></span><span class="ch-tag">0.1</span>
+      <button class="ch play" role="tab" aria-selected="true" aria-controls="ch-panel" id="ch-install" data-pattern="x...o...x...o..." data-title="First boot" data-status="0.1 · in progress" data-state="active" data-text="An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works.">
+        <span class="ch-name">first boot</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · in progress" data-text="Full disk encryption is the default, not a question. One password unlocks the disk and your account.">
-        <span class="ch-name">encryption</span><span class="steps" aria-hidden="true"></span><span class="ch-tag">0.1</span>
+      <button class="ch play m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-crypto" data-pattern="x.......x......." data-title="Encryption" data-status="0.1 · in progress" data-state="active" data-text="Full disk encryption is the default, not a question. One password unlocks the disk and your account.">
+        <span class="ch-name">encryption</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-net" data-pattern="x.o.x.o.x.o.x.o." data-title="Network" data-status="0.1 · in progress" data-text="Wifi firmware ships on the image, so a laptop with no cable gets online during install and stays online after.">
-        <span class="ch-name">network</span><span class="steps" aria-hidden="true"></span><span class="ch-tag">0.1</span>
+      <button class="ch play" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-net" data-pattern="x.o.x.o.x.o.x.o." data-title="Network" data-status="0.1 · in progress" data-state="active" data-text="Wifi firmware ships on the image, so a laptop with no cable gets online during install and stays online after.">
+        <span class="ch-name">network</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">0.1</span>
       </button>
-      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="planned" data-text="A complete, opinionated environment, configured on first boot. You never meet a blank window manager.">
-        <span class="ch-name">desktop</span><span class="steps" aria-hidden="true"></span><span class="ch-tag">next</span>
+      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-desk" data-pattern="x.x.o...x.x.o..." data-title="Desktop" data-status="planned · next" data-state="planned" data-text="A complete, opinionated environment, configured on first boot. You never meet a blank window manager.">
+        <span class="ch-name">desktop</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">planned</span>
       </button>
-      <button class="ch mute m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="planned" data-text="AI coding harnesses as first-class tenants, on a system whose whole tradition is telling programs no.">
-        <span class="ch-name">agents</span><span class="steps" aria-hidden="true"></span><span class="ch-tag">next</span>
+      <button class="ch mute m" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-agent" data-pattern="x..x..x.o..o..o." data-title="Agents" data-status="planned · then" data-state="planned" data-text="AI coding harnesses as first-class tenants, on a system whose whole tradition is telling programs no.">
+        <span class="ch-name">agents</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">planned</span>
       </button>
-      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-thin" data-pattern="x..............." data-title="Thin" data-status="planned" data-text="Less of what a modern laptop doesn't use. Fewer services running, fewer things to keep secure.">
-        <span class="ch-name">thin</span><span class="steps" aria-hidden="true"></span><span class="ch-tag">later</span>
+      <button class="ch mute" role="tab" aria-selected="false" aria-controls="ch-panel" id="ch-thin" data-pattern="x..............." data-title="Thin" data-status="planned · then" data-state="planned" data-text="Less of what a modern laptop doesn't use. Fewer services running, fewer things to keep secure.">
+        <span class="ch-name">thin</span><span class="lane-stack" aria-hidden="true"><span class="notation"></span><span class="steps"></span></span><span class="ch-tag">planned</span>
       </button>
     </div>
     <div class="ch-panel" id="ch-panel" role="tabpanel" aria-live="polite">
-      <p class="ch-panel-top"><b id="ch-title">First boot</b><span id="ch-status" class="tag">0.1 · in progress</span></p>
+      <p class="ch-panel-top"><b id="ch-title">First boot</b><span id="ch-status" class="tag tag-live">0.1 · in progress</span></p>
       <p id="ch-text">An installer that asks only for secrets and consent, then installs offline, encrypted, with wifi that works.</p>
     </div>
     <div class="strip" aria-hidden="true">
@@ -120,50 +120,74 @@
 <section class="menu" id="menu" aria-labelledby="menu-h">
   <div class="sec-head">
     <h2 id="menu-h" class="sec-title">The menu</h2>
-    <p class="sec-note">Each course is one layer of the system. Lit lanes are what 0.1 is being built to do. Dashed lanes are planned, and say so.</p>
+    <p class="sec-note">Each course is one layer of the system, paired with what is already decided and what is still open.</p>
   </div>
   <ol class="courses">
-    <li class="course play" data-pattern="x...o...x...o...">
+    <li class="course play">
       <h3 class="course-name">First boot</h3>
       <div class="course-body">
         <p>The installer asks only for what it cannot know: a secret or a yes. Keyboard layout, so the passphrase you type is the one you meant. Wifi and its password, unless a cable already has link. One username and password, which also unlocks the disk. Which disk, if there's a choice, and a clear "this erases it". Then it hands off to OpenBSD's own unattended install and you can walk away.</p>
       </div>
-      <span class="course-tag">0.1 · in progress</span><span class="steps" aria-hidden="true"></span>
+      <span class="course-tag">0.1 · in progress</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd>4 questions, <code>autoinstall(8)</code> hand-off</dd>
+        <dt>open</dt><dd>full question front-end &amp; real-hardware test</dd>
+      </dl>
     </li>
-    <li class="course play m" data-pattern="x.......x.......">
+    <li class="course play m">
       <h3 class="course-name">Encryption</h3>
       <div class="course-body">
         <p>Upstream supports an encrypted root disk; you just have to know to ask. Here softraid CRYPTO is simply how the disk is set up. A lost laptop is a lost laptop, not a lost life.</p>
       </div>
-      <span class="course-tag">0.1 · in progress</span><span class="steps" aria-hidden="true"></span>
+      <span class="course-tag">0.1 · in progress</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd>softraid CRYPTO default, one shared passphrase</dd>
+        <dt>open</dt><dd>QEMU encrypted boot proof</dd>
+      </dl>
     </li>
-    <li class="course play" data-pattern="x.o.x.o.x.o.x.o.">
+    <li class="course play">
       <h3 class="course-name">Network</h3>
       <div class="course-body">
         <p>OpenBSD can't put most wifi firmware on its install media, so a laptop without ethernet starts offline. We bundle the firmware on the image, load it in the installer and install it to the target. The base sets travel on the image too, so the install itself never needs the network.</p>
       </div>
-      <span class="course-tag">0.1 · in progress</span><span class="steps" aria-hidden="true"></span>
+      <span class="course-tag">0.1 · in progress</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd>bundled firmware, offline sets, carried wifi</dd>
+        <dt>open</dt><dd>laptop wifi validation outside QEMU</dd>
+      </dl>
     </li>
-    <li class="course mute" data-pattern="x.x.o...x.x.o...">
+    <li class="course mute">
       <h3 class="course-name">Desktop</h3>
       <div class="course-body">
         <p>An opinionated environment configured before your first login: the packages, the settings and the look, all decided. It ships as a site set with a first-boot script, separate from the installer, so it can evolve without touching the base.</p>
       </div>
-      <span class="course-tag">planned</span><span class="steps" aria-hidden="true"></span>
+      <span class="course-tag">planned · next</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd><code>siteXX.tgz</code> + <code>rc.firsttime</code> delivery</dd>
+        <dt>open</dt><dd>window manager, package list, defaults</dd>
+      </dl>
     </li>
-    <li class="course mute m" data-pattern="x..x..x.o..o..o.">
+    <li class="course mute m">
       <h3 class="course-name">Agents</h3>
       <div class="course-body">
         <p>A workstation where AI coding harnesses are expected tenants, with the tooling they need and the boundaries they should have.</p>
       </div>
-      <span class="course-tag">planned</span><span class="steps" aria-hidden="true"></span>
+      <span class="course-tag">planned · then</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd><code>pledge(2)</code> &amp; <code>unveil(2)</code> ground rules</dd>
+        <dt>open</dt><dd>harness packaging &amp; sandbox profiles</dd>
+      </dl>
     </li>
-    <li class="course mute" data-pattern="x...............">
+    <li class="course mute">
       <h3 class="course-name">Thin</h3>
       <div class="course-body">
         <p>Secure by default works best with fewer defaults. Less running, less installed, less to patch.</p>
       </div>
-      <span class="course-tag">planned</span><span class="steps" aria-hidden="true"></span>
+      <span class="course-tag">planned · then</span>
+      <dl class="course-ledger">
+        <dt>decided</dt><dd>fewer running services on a laptop install</dd>
+        <dt>open</dt><dd>exact trim list against upstream sets</dd>
+      </dl>
     </li>
   </ol>
 </section>

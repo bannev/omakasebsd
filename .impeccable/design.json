@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T17:20:00+01:00",
+  "title": "Design System: OmakaseBSD",
+  "seededFrom": {
+    "world": "medium-native-algorave-source-floor",
+    "seed": "seed:51e0142dddf43f88"
+  },
+  "extensions": {
+    "colorMeta": {
+      "phosphor-green": {
+        "role": "primary",
+        "displayName": "Phosphor Green",
+        "canonical": "#5cff3d",
+        "tonalRamp": ["#062000", "#113d06", "#1f660d", "#339919", "#48cc28", "#5cff3d", "#9bff85", "#dcffd4"]
+      },
+      "phosphor-ink": {
+        "role": "primary",
+        "displayName": "Phosphor Ink",
+        "canonical": "#062000",
+        "tonalRamp": ["#030f00", "#062000", "#0e3804", "#1b590c", "#2d8017", "#48a82e", "#87d171", "#d4f2cb"]
+      },
+      "syntax-magenta": {
+        "role": "secondary",
+        "displayName": "Syntax Magenta",
+        "canonical": "#ff45cf",
+        "tonalRamp": ["#2b0522", "#540c42", "#85166a", "#b82394", "#e033b5", "#ff45cf", "#ff8fe2", "#ffd6f5"]
+      },
+      "cue-amber": {
+        "role": "tertiary",
+        "displayName": "Cue Amber",
+        "canonical": "#ffb000",
+        "tonalRamp": ["#291b00", "#4d3300", "#7a5200", "#a87200", "#d69300", "#ffb000", "#ffd166", "#fff0cc"]
+      },
+      "projector-black": {
+        "role": "neutral",
+        "displayName": "Projector Black",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#0a0b0a", "#121412", "#2b2f2b", "#4e544d", "#7a8278", "#b4bcb2", "#e9eee7"]
+      },
+      "buffer-charcoal": {
+        "role": "neutral",
+        "displayName": "Buffer Charcoal",
+        "canonical": "#0a0b0a",
+        "tonalRamp": ["#000000", "#0a0b0a", "#121412", "#2b2f2b", "#4e544d", "#7a8278", "#b4bcb2", "#e9eee7"]
+      },
+      "pane-dark": {
+        "role": "neutral",
+        "displayName": "Pane Dark",
+        "canonical": "#121412",
+        "tonalRamp": ["#000000", "#0a0b0a", "#121412", "#2b2f2b", "#4e544d", "#7a8278", "#b4bcb2", "#e9eee7"]
+      },
+      "hairline-rule": {
+        "role": "neutral",
+        "displayName": "Hairline Rule",
+        "canonical": "#2b2f2b",
+        "tonalRamp": ["#0a0b0a", "#181b18", "#2b2f2b", "#444a43", "#656d63", "#8b9489", "#bcc3ba", "#e9eee7"]
+      },
+      "grid-plum": {
+        "role": "neutral",
+        "displayName": "Grid Plum",
+        "canonical": "#3a1534",
+        "tonalRamp": ["#140612", "#260d22", "#3a1534", "#5c2453", "#823876", "#ab589d", "#d494ca", "#f2d8ee"]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Ink Primary",
+        "canonical": "#e9eee7",
+        "tonalRamp": ["#121412", "#2b2f2b", "#4a5049", "#6f776d", "#939b90", "#bac2b7", "#d8ded6", "#e9eee7"]
+      },
+      "ink-body": {
+        "role": "neutral",
+        "displayName": "Ink Body",
+        "canonical": "#cdd3ca",
+        "tonalRamp": ["#121412", "#2b2f2b", "#4a5049", "#6f776d", "#939b90", "#aeb6ab", "#cdd3ca", "#e9eee7"]
+      },
+      "ink-dim": {
+        "role": "neutral",
+        "displayName": "Ink Dim",
+        "canonical": "#939b90",
+        "tonalRamp": ["#121412", "#252924", "#3e443d", "#5c635a", "#788076", "#939b90", "#bcc2ba", "#e4e8e2"]
+      },
+      "ink-ghost": {
+        "role": "neutral",
+        "displayName": "Ink Ghost",
+        "canonical": "#3b403a",
+        "tonalRamp": ["#0d0f0d", "#1e211e", "#3b403a", "#585f57", "#798177", "#9ba399", "#c4cac2", "#e9eee7"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Two-line stage hero headline (green over magenta)." },
+      "headline": { "displayName": "Headline", "purpose": "Major section titles and full-width thesis statements." },
+      "title": { "displayName": "Title", "purpose": "Man-page lead sentences and menu course names." },
+      "body": { "displayName": "Body", "purpose": "Long-form prose constrained to 68ch." },
+      "label": { "displayName": "Label", "purpose": "Uppercase nav links, status readouts, tags, and ledger keys." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "clock-step", "value": "156ms (96 BPM sixteenth note)", "purpose": "Shared sequencer clock driving step cursors, beat-quantized channel cues, and ASCII fugu puffs." },
+      { "name": "button-snap", "value": "120ms steps(2)", "purpose": "Hard 2-frame color inversion on button hover." }
+    ],
+    "breakpoints": [
+      { "name": "wide-collapse", "value": "1180px" },
+      { "name": "stack", "value": "960px" },
+      { "name": "mobile", "value": "700px" },
+      { "name": "compact", "value": "420px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast phosphor green primary CTA with stepped 2-frame inversion.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">follow the build <svg class=\"ds-ico\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M2 8h11M9 4l4 4-4 4\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: .9em; font: 700 .8rem/1 var(--mono, 'Martian Mono', monospace); font-stretch: 112.5%; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; padding: 1.1em 1.5em; border: 1.5px solid var(--green, #5cff3d); background: var(--green, #5cff3d); color: var(--green-ink, #062000); border-radius: 0; transition: background-color 120ms steps(2), color 120ms steps(2); } .ds-btn-primary:hover { background: var(--black, #000); color: var(--green, #5cff3d); } .ds-btn-primary:focus-visible { outline: 2px solid var(--green, #5cff3d); outline-offset: 3px; } .ds-ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Outlined phosphor green button used in the sticky top bar.",
+      "html": "<a class=\"ds-btn-outline\" href=\"#\">follow the build <svg class=\"ds-ico\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M2 8h11M9 4l4 4-4 4\"/></svg></a>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: .9em; font: 700 .8rem/1 var(--mono, 'Martian Mono', monospace); font-stretch: 112.5%; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; padding: .85em 1.2em; border: 1.5px solid var(--green, #5cff3d); background: transparent; color: var(--green, #5cff3d); border-radius: 0; transition: background-color 120ms steps(2), color 120ms steps(2); } .ds-btn-outline:hover { background: var(--green, #5cff3d); color: var(--green-ink, #062000); } .ds-btn-outline:focus-visible { outline: 2px solid var(--green, #5cff3d); outline-offset: 3px; } .ds-ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "tag-live",
+      "description": "Sharp uppercase status badge with green (live), dim (planned), and amber (cued) variants.",
+      "html": "<div class=\"ds-tag-row\"><span class=\"ds-tag ds-tag-live\">0.1 · in progress</span><span class=\"ds-tag\">planned · next</span><span class=\"ds-tag ds-tag-cued\">cued · next beat</span></div>",
+      "css": ".ds-tag-row { display: flex; flex-wrap: wrap; gap: .75rem; font-family: var(--mono, 'Martian Mono', monospace); } .ds-tag { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--dim, #939b90); color: var(--dim, #939b90); padding: .2em .55em; line-height: 1.4; border-radius: 0; } .ds-tag-live { border-color: var(--green, #5cff3d); color: var(--green, #5cff3d); } .ds-tag-cued { border-color: var(--amber, #ffb000); color: var(--amber, #ffb000); }"
+    },
+    {
+      "name": "Mixer Channel Row",
+      "kind": "custom",
+      "refersTo": "tag-cued",
+      "description": "Interactive step-sequencer channel tab with x . o notation and beat-quantized cue state.",
+      "html": "<button class=\"ds-ch\" type=\"button\" aria-selected=\"true\"><span class=\"ds-ch-name\">first boot</span><span class=\"ds-lane\"><span class=\"ds-note\"><span>x</span><span>.</span><span>.</span><span>.</span><span>o</span><span>.</span><span>.</span><span>.</span></span><span class=\"ds-bars\"><i class=\"x\"></i><i></i><i></i><i></i><i class=\"o\"></i><i></i><i></i><i></i></span></span><span class=\"ds-ch-tag\">0.1</span></button>",
+      "css": ".ds-ch { display: grid; grid-template-columns: 7.5rem 1fr 3.5rem; gap: 1rem; align-items: center; width: 100%; font-family: var(--mono, 'Martian Mono', monospace); background: #141a12; color: #e9eee7; border: 1px solid #2b2f2b; padding: .85rem 1.2rem; cursor: pointer; text-align: left; } .ds-ch:hover { background: #1c1608; border-color: #ffb000; } .ds-ch:focus-visible { outline: 2px solid #5cff3d; outline-offset: 2px; } .ds-ch-name { font-size: .9rem; font-weight: 700; font-stretch: 112.5%; color: #e9eee7; } .ds-lane { display: flex; flex-direction: column; gap: .25rem; } .ds-note { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; font-size: .62rem; color: #939b90; text-align: center; } .ds-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; height: 1.5rem; align-items: end; } .ds-bars i { display: block; height: 18%; background: #2b2f2b; } .ds-bars i.x { height: 100%; background: #5cff3d; } .ds-bars i.o { height: 55%; background: #5cff3d; opacity: .55; } .ds-ch-tag { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: #5cff3d; text-align: right; }"
+    },
+    {
+      "name": "Decided / Open Ledger",
+      "kind": "card",
+      "description": "Recessed black architectural status ledger pairing decided choices against open questions.",
+      "html": "<dl class=\"ds-ledger\"><dt>decided</dt><dd>softraid CRYPTO default, one shared passphrase</dd><dt class=\"ds-open\">open</dt><dd>QEMU encrypted boot proof</dd></dl>",
+      "css": ".ds-ledger { margin: 0; display: grid; grid-template-columns: 5.5rem 1fr; gap: .55rem 1rem; padding: .9rem 1.1rem; border: 1px solid var(--grid, #3a1534); background: var(--black, #000); font: 400 .8rem/1.5 var(--mono, 'Martian Mono', monospace); color: var(--text, #e9eee7); } .ds-ledger dt { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--green, #5cff3d); padding-top: .15em; } .ds-ledger dt.ds-open { color: var(--dim, #939b90); } .ds-ledger dd { margin: 0; }"
+    },
+    {
+      "name": "Top Bar Navigation",
+      "kind": "nav",
+      "description": "Sticky black top bar with phosphor wordmark, magenta beat square, and uppercase section links.",
+      "html": "<header class=\"ds-bar\"><a class=\"ds-mark\" href=\"#\">omakasebsd<span class=\"ds-dot\"></span></a><nav class=\"ds-nav\"><a href=\"#\">the menu</a><a href=\"#\">agents</a><a href=\"#\">0.1</a><a href=\"#\">roadmap</a></nav></header>",
+      "css": ".ds-bar { display: flex; align-items: center; gap: 1.5rem; padding: .9rem 1.4rem; background: #000; border-bottom: 1px solid #2b2f2b; font-family: var(--mono, 'Martian Mono', monospace); } .ds-mark { font-size: 1.15rem; font-weight: 600; color: #5cff3d; text-decoration: none; } .ds-dot { display: inline-block; width: .38em; height: .38em; background: #ff45cf; margin-left: .12em; } .ds-nav { display: flex; gap: 1.2rem; margin-left: auto; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; } .ds-nav a { color: #e9eee7; text-decoration: none; } .ds-nav a:hover { color: #5cff3d; } .ds-nav a:focus-visible { outline: 2px solid #5cff3d; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Algorave Console",
+    "overview": "OmakaseBSD treats the web surface as a live performance console projected onto a black wall: high-contrast phosphor signals, hairline magenta framing, step-sequencer notation, and OpenBSD man-page precision. It honors OpenBSD's terse, audited culture with warmth while placing it firmly inside a modern, cypherpunk, AI-native visual world.\n\nEvery element earns its presence through structure rather than decoration. There are no drop shadows, no rounded SaaS cards, no gradients, and no easing curves; state changes snap on a shared 96 BPM sixteenth-note clock (or immediately when reduced motion is enabled).",
+    "keyCharacteristics": [
+      "Pure projector-black ground with dark buffer surfaces and razor-sharp 0px corners.",
+      "One self-hosted variable monospace family (`Martian Mono`) stretched wide and heavy for stage display, normal width for prose.",
+      "High-discipline signal palette: phosphor green for live/active state, syntax magenta for structural framing and counter-statements, and amber reserved exclusively for the live step cursor and beat-quantized cues.",
+      "Stepped, beat-quantized motion grammar driven by a single shared clock."
+    ],
+    "rules": [
+      {
+        "name": "The Amber Discipline Rule",
+        "body": "Cue Amber (`#ffb000`) never marks static emphasis, decorative borders, or permanent tags. It appears only on the moving step cursor and on a channel cued for the next beat, so every flash of amber means something is happening in time right now.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Slate Rule",
+        "body": "Neutrals stay strictly on the black-green-charcoal axis (`#000000`, `#0a0b0a`, `#121412`). Never introduce cool blue-gray or slate tints.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single-Family Width Shift Rule",
+        "body": "Never introduce a sans-serif or serif companion font. Create contrast between display and body by combining `font-stretch: 112.5%`, `font-weight: 800`, and `-0.04em` tracking against `100%` normal-weight body copy.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Shadow Rule",
+        "body": "Never add `box-shadow` blur or elevation layers. Active states use subtle dark-tint fills (`#141a12` for selected, `#1c1608` for cued) and 1px inset borders (`box-shadow: inset 0 0 0 1px ...`).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep all motion stepped (`steps(2)` or clock-quantized ticks) and disable clock animation under `prefers-reduced-motion: reduce`.",
+      "Do reserve Cue Amber (`#ffb000`) strictly for the live step cursor and cued channel transitions.",
+      "Do theme native browser surfaces (`::selection` in magenta/black, `:focus-visible` in green, `caret-color` in green, `color-scheme: dark`).",
+      "Do label planned capabilities honestly (`planned`, `planned · next`, `planned · then`) and never present unbuilt features as shipped.",
+      "Do self-host `Martian Mono` WOFF2 files and keep zero third-party network requests."
+    ],
+    "donts": [
+      "Don't add border-radius, drop shadows, glass blur, or gradient fills to any container or headline.",
+      "Don't introduce a second font family or fall back to system sans-serif for display headings.",
+      "Don't use OpenBSD's official logo or Puffy artwork, or imply upstream affiliation.",
+      "Don't add smooth easing curves (`ease-in-out`) to clock-driven transitions; this world steps on the beat.",
+      "Don't repeat decorative step-sequencer lanes in sections where structured content (like `decided / open` ledgers) communicates more."
+    ]
+  }
+}

@@ -5,10 +5,17 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const root = document.documentElement;
 
-  // Draw the step lanes from their patterns.
+  // Draw the step lanes and x . o notation from their patterns.
   const lanes = [...document.querySelectorAll("[data-pattern]")].map((el) => {
     const box = el.querySelector(".steps");
+    const note = el.querySelector(".notation");
     const cells = [...el.dataset.pattern].map((ch) => {
+      if (note) {
+        const s = document.createElement("span");
+        s.textContent = ch;
+        if (ch !== ".") s.className = "hit";
+        note.appendChild(s);
+      }
       const i = document.createElement("i");
       if (ch === "x") i.className = "x";
       else if (ch === "o") i.className = "o";
@@ -18,12 +25,27 @@
     return { el, cells, playing: el.classList.contains("play") };
   });
 
-  // Mixer channels behave as tabs.
+  // Mixer channels behave as tabs, quantized to the next beat (instant under reduced motion).
   const chans = [...document.querySelectorAll(".ch")];
   const title = document.getElementById("ch-title");
   const status = document.getElementById("ch-status");
   const text = document.getElementById("ch-text");
-  const select = (ch, focus) => {
+  let active = chans[0];
+  let cued = null;
+
+  chans.forEach((c) => {
+    const tag = c.querySelector(".ch-tag");
+    c.dataset.origTag = tag ? tag.textContent : "";
+  });
+
+  const applyChannel = (ch) => {
+    if (cued) {
+      cued.classList.remove("cued");
+      const ct = cued.querySelector(".ch-tag");
+      if (ct) ct.textContent = cued.dataset.origTag;
+      cued = null;
+    }
+    active = ch;
     chans.forEach((c) => {
       const on = c === ch;
       c.setAttribute("aria-selected", on);
@@ -31,9 +53,30 @@
     });
     title.textContent = ch.dataset.title;
     status.textContent = ch.dataset.status;
+    status.className = "tag" + (ch.dataset.state === "active" ? " tag-live" : "");
     text.textContent = ch.dataset.text;
-    if (focus) ch.focus();
   };
+
+  const select = (ch, focus) => {
+    if (focus) ch.focus();
+    if (ch === active && !cued) return;
+    if (reduce.matches || !timer) {
+      applyChannel(ch);
+      return;
+    }
+    if (cued && cued !== ch) {
+      cued.classList.remove("cued");
+      const prevTag = cued.querySelector(".ch-tag");
+      if (prevTag) prevTag.textContent = cued.dataset.origTag;
+    }
+    cued = ch;
+    ch.classList.add("cued");
+    const tag = ch.querySelector(".ch-tag");
+    if (tag) tag.textContent = "cued";
+    status.textContent = "cued · next beat";
+    status.className = "tag tag-cued";
+  };
+
   chans.forEach((c, i) => {
     c.tabIndex = i === 0 ? 0 : -1;
     c.addEventListener("click", () => select(c));
@@ -60,6 +103,7 @@
       l.cells[s].classList.add("now");
     }
     if (s % 4 === 0) {
+      if (cued) applyChannel(cued);
       beatEl.textContent = s / 4 + 1;
       root.classList.toggle("on-beat", true);
       setTimeout(() => root.classList.remove("on-beat"), STEP_MS);
@@ -86,6 +130,7 @@
   const stop = () => {
     clearTimeout(timer);
     timer = null;
+    if (cued) applyChannel(cued);
     lanes.forEach((l) => l.cells.forEach((c) => c.classList.remove("now")));
     if (fugu) fugu.classList.remove("puff");
   };
