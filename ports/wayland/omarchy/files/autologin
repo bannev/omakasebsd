@@ -1,0 +1,18 @@
+#!/bin/sh
+# Starts the Omarchy desktop on a console for one user, without a login
+# prompt: the desktop comes up locked and asks for the password itself.
+# For ttys(5), in place of getty(8); init(8) adds the terminal's name and
+# starts it again when the session ends:
+#
+#	ttyC0 "${TRUEPREFIX}/libexec/omarchy/autologin user" vt220 on secure
+
+user=$1 tty=$2
+[ -n "$user" ] && [ -c "/dev/$tty" ] || { sleep 30; exit 1; }
+exec </dev/$tty >/dev/$tty 2>&1
+
+start=$(date +%s)
+su -l "$user" -c 'OMARCHY_START_LOCKED=1 start-omarchy >"$HOME/.omarchy-session.log" 2>&1'
+
+# Do not spin when the session cannot start.
+[ $(($(date +%s) - start)) -lt 30 ] && sleep 10
+exit 0

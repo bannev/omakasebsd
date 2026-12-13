@@ -59,8 +59,15 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `QT_QUICK_BACKEND=software`; without it the screen stays black. The
   shell's shader effects are lost that way. kitty falls back to X11
   through Xwayland, where it is not scaled on a HiDPI display.
-- Not working yet in Omarchy: the lock screen (it needs PAM),
-  notifications sent by Omarchy's scripts (`busctl`), network and
+- The lock screen works: Quickshell's Pam module is patched to have a
+  small setgid helper, `quickshell-bsdauth`, check the password with BSD
+  Authentication. `libexec/omarchy/autologin` starts the desktop on a
+  console in place of getty(8), locked, so the first thing it shows is
+  the password prompt; the installer sets that up for the first console.
+  Until the shell has drawn the lock, a second or two, Hyprland's key
+  bindings are live.
+- Crush is the default agent and is listed under Setup > Defaults > Agent.
+- Not working yet in Omarchy: notifications sent by Omarchy's scripts (`busctl`), network and
   Bluetooth panels, a live theme switch reaching the shell, and everything
   that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That

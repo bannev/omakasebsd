@@ -1,6 +1,7 @@
 bin/omarchy-setup-user
 bin/start-omarchy
 libexec/omarchy/
+libexec/omarchy/autologin
 libexec/omarchy/compat/
 libexec/omarchy/compat/awk
 libexec/omarchy/compat/base64

@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	0
+REVISION =	1
 
 CATEGORIES =	wayland x11
 
@@ -59,7 +59,7 @@ GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 # Interpreters and the tree's own location are spelled out all over it.
 do-build:
 	cd ${WRKSRC} && \
-	    grep -rIlE '^#! ?/|/usr/share/omarchy|/usr/bin/python3' ${OMARCHY_PARTS} | \
+	    grep -rIlE '^#! ?/|/usr/share/omarchy|/usr/bin/python3|/etc/pam.d/omarchy-lock-password' ${OMARCHY_PARTS} | \
 	    xargs perl -pi -e ' \
 		if ($$. == 1) { \
 		    s,^\#! ?/bin/bash,\#!${LOCALBASE}/bin/bash,; \
@@ -67,6 +67,7 @@ do-build:
 		} \
 		s,/usr/share/omarchy,${TRUEPREFIX}/share/omarchy,g; \
 		s,/usr/bin/python3,${MODPY_BIN},g; \
+		s,/etc/pam.d/omarchy-lock-password,${LOCALBASE}/libexec/quickshell-bsdauth,g; \
 		close ARGV if eof;'
 	find ${WRKSRC} -name '*.orig' -delete
 
@@ -88,5 +89,6 @@ do-install:
 .for f in start-omarchy omarchy-setup-user
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${PREFIX}/bin/$f
 .endfor
+	${SUBST_PROGRAM} ${FILESDIR}/autologin ${PREFIX}/libexec/omarchy/autologin
 
 .include <bsd.port.mk>

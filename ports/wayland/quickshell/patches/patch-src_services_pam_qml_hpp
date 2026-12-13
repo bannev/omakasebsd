@@ -1,0 +1,21 @@
+Index: src/services/pam/qml.hpp
+--- src/services/pam/qml.hpp.orig
++++ src/services/pam/qml.hpp
+@@ -6,12 +6,15 @@
+ #include <qtclasshelpermacros.h>
+ #include <qthread.h>
+ #include <qtmetamacros.h>
+-#ifdef __FreeBSD__
++#ifdef __OpenBSD__
++// no PAM, see subprocess.cpp
++#elif defined(__FreeBSD__)
+ #include <security/pam_types.h>
++#include <security/pam_appl.h>
+ #else
+ #include <security/_pam_types.h>
+-#endif
+ #include <security/pam_appl.h>
++#endif
+ 
+ #include "conversation.hpp"
+ 

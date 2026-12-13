@@ -42,6 +42,9 @@ lib/qt6/qml/Quickshell/Services/Mpris/quickshell-service-mpris.qmltypes
 lib/qt6/qml/Quickshell/Services/Notifications/
 lib/qt6/qml/Quickshell/Services/Notifications/qmldir
 lib/qt6/qml/Quickshell/Services/Notifications/quickshell-service-notifications.qmltypes
+lib/qt6/qml/Quickshell/Services/Pam/
+lib/qt6/qml/Quickshell/Services/Pam/qmldir
+lib/qt6/qml/Quickshell/Services/Pam/quickshell-service-pam.qmltypes
 lib/qt6/qml/Quickshell/Services/Pipewire/
 lib/qt6/qml/Quickshell/Services/Pipewire/qmldir
 lib/qt6/qml/Quickshell/Services/Pipewire/quickshell-service-pipewire.qmltypes
@@ -99,6 +102,11 @@ lib/qt6/qml/Quickshell/_Window/qmldir
 lib/qt6/qml/Quickshell/_Window/quickshell-window.qmltypes
 lib/qt6/qml/Quickshell/qmldir
 lib/qt6/qml/Quickshell/quickshell-core.qmltypes
+@mode 2555
+@group auth
+@bin libexec/quickshell-bsdauth
+@mode
+@group
 share/applications/org.quickshell.desktop
 share/icons/hicolor/scalable/apps/org.quickshell.svg
 @tag gtk-update-icon-cache %D/share/icons/hicolor

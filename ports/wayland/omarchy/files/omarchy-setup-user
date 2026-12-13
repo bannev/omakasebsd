@@ -16,3 +16,9 @@ cp -Rn "$OMARCHY_PATH/config/." "$config/"
 if [ ! -s "$state/current/theme.name" ]; then
 	OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$(omarchy-theme-default)"
 fi
+
+# Crush comes with the system, so it is the agent until another is chosen.
+if [ ! -s "$config/omarchy/defaults/agent" ] && command -v crush >/dev/null; then
+	mkdir -p "$config/omarchy/defaults"
+	echo crush >"$config/omarchy/defaults/agent"
+fi

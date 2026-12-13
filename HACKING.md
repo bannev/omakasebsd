@@ -101,8 +101,7 @@ from the ports VM (`PORTVM_ARCH=amd64 scripts/portvm.sh packages`, see
 installs the named packages on the builder with a download cache, so that
 `pkg_add` resolves the dependencies and checks OpenBSD's signatures, and
 copies the cache to `work/packages/amd64/deps/`. Run it again after changing
-the list. Crush is OpenBSD's package for now, 0.96.1; our port of a newer
-version has not been built for amd64.
+the list.
 
 `build/vm.sh start`, `stop` and `ssh` are there to poke around in the
 builder by hand. Always shut the builder down with `stop`: it waits for the

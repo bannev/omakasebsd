@@ -1,0 +1,22 @@
+--- shell/plugins/lock/Service.qml.orig
++++ shell/plugins/lock/Service.qml
+@@ -964,8 +964,19 @@
+     strandedLockResolved = false
+     strandedLockRetryTimer.rearm()
+     checkStrandedLock()
++    startLockedProc.running = true
+   }
+ 
++  // OpenBSD: the session is started without a login, so it starts locked.
++  // start-omarchy leaves the mark; a shell that is restarted finds none.
++  Process {
++    id: startLockedProc
++    command: ["sh", "-c", "rm \"$XDG_RUNTIME_DIR/omarchy-start-locked\" 2>/dev/null"]
++    onExited: function(exitCode) {
++      if (exitCode === 0 && !root.currentlyLocked()) root.beginLock()
++    }
++  }
++
+   Component.onCompleted: {
+     knownScreenCount = realScreenCount()
+     refreshBackground()

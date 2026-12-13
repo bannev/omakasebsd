@@ -118,7 +118,9 @@ umount $SRCMNT
 # The firmware filesystem.
 newfs -q -O 1 -m 0 -o space /dev/r${OUT}b
 mount /dev/${OUT}b $DSTMNT
-cp -p /etc/firmware/* $DSTMNT
+# The base system's firmware, from MKIMAGE_BASEFW if the machine this runs on
+# has more in /etc/firmware than the base system brings.
+cp -p ${MKIMAGE_BASEFW:-/etc/firmware}/* $DSTMNT
 for _f in "$DIR"/firmware/*.tgz; do
 	mkdir "$TMP/fw"
 	tar -xzf "$_f" -C "$TMP/fw" firmware

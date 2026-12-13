@@ -1,0 +1,28 @@
+Index: src/services/pam/subprocess.hpp
+--- src/services/pam/subprocess.hpp.orig
++++ src/services/pam/subprocess.hpp
+@@ -2,7 +2,9 @@
+ 
+ #include <iostream> // NOLINT std::cout
+ 
++#ifndef __OpenBSD__
+ #include <security/pam_appl.h>
++#endif
+ 
+ #include "ipc.hpp"
+ 
+@@ -19,12 +21,14 @@ class PamSubprocess { (public)
+ 	void sendCode(PamIpcExitCode code);
+ 
+ private:
++#ifndef __OpenBSD__
+ 	static int conversation(
+ 	    int msgCount,
+ 	    const pam_message** msgArray,
+ 	    pam_response** responseArray,
+ 	    void* appdata
+ 	);
++#endif
+ 
+ 	bool log;
+ 	PamIpcPipes pipes;

@@ -1,0 +1,117 @@
+Index: src/services/pam/subprocess.cpp
+--- src/services/pam/subprocess.cpp.orig
++++ src/services/pam/subprocess.cpp
+@@ -1,5 +1,7 @@
+ #include "subprocess.hpp"
+ #include <array>
++#include <cerrno>
++#include <cstring>
+ #include <ostream>
+ #include <string>
+ 
+@@ -7,12 +9,15 @@
+ #include <qloggingcategory.h>
+ #include <qstring.h>
+ #include <sched.h>
+-#ifdef __FreeBSD__
++#ifdef __OpenBSD__
++#include <sys/wait.h>
++#elif defined(__FreeBSD__)
+ #include <security/pam_types.h>
++#include <security/pam_appl.h>
+ #else
+ #include <security/_pam_types.h>
+-#endif
+ #include <security/pam_appl.h>
++#endif
+ #include <unistd.h>
+ 
+ #include "conversation.hpp"
+@@ -74,6 +79,66 @@ pid_t PamConversation::createSubprocess(
+ 	return -1; // should never happen but lint
+ }
+ 
++#ifdef __OpenBSD__
++// OpenBSD has no PAM. One request for the password, which a small helper
++// checks with BSD Authentication; config and configDir are not used.
++PamIpcExitCode PamSubprocess::exec(const char* /*configDir*/, const char* /*config*/, const char* user) {
++	logIf(this->log) << "Asking for the password of \"" << user << "\"" << std::endl;
++
++	auto req = PamIpcRequestFlags {
++	    .echo = false,
++	    .error = false,
++	    .responseRequired = true,
++	};
++
++	auto eventType = PamIpcEvent::Request;
++	if (!this->pipes.writeBytes(reinterpret_cast<char*>(&eventType), sizeof(PamIpcEvent))) _exit(1);
++	if (!this->pipes.writeBytes(reinterpret_cast<const char*>(&req), sizeof(PamIpcRequestFlags)))
++		_exit(1);
++	if (!this->pipes.writeString(std::string("Password: "))) _exit(1);
++
++	auto ok = false;
++	auto password = this->pipes.readString(&ok);
++	if (!ok) _exit(static_cast<int>(PamIpcExitCode::OtherError));
++
++	auto toHelper = std::array<int, 2>();
++	if (pipe(toHelper.data()) == -1) return PamIpcExitCode::StartFailed;
++
++	auto pid = fork();
++	if (pid < 0) return PamIpcExitCode::StartFailed;
++
++	if (pid == 0) {
++		close(toHelper[1]);
++		dup2(toHelper[0], STDIN_FILENO);
++		close(toHelper[0]);
++		execl(QS_BSDAUTH_HELPER, "quickshell-bsdauth", static_cast<char*>(nullptr));
++		_exit(2);
++	}
++
++	close(toHelper[0]);
++	auto written = write(toHelper[1], password.data(), password.size());
++	close(toHelper[1]);
++	explicit_bzero(password.data(), password.size());
++
++	auto status = 0;
++	while (waitpid(pid, &status, 0) == -1) {
++		if (errno != EINTR) return PamIpcExitCode::OtherError;
++	}
++
++	if (written != static_cast<ssize_t>(password.size())) return PamIpcExitCode::OtherError;
++
++	if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
++		logIf(this->log) << "Authenticated successfully." << std::endl;
++		return PamIpcExitCode::Success;
++	} else if (WIFEXITED(status) && WEXITSTATUS(status) == 1) {
++		logIf(this->log) << "Failed to authenticate." << std::endl;
++		return PamIpcExitCode::AuthFailed;
++	}
++
++	logIf(true) << "The password helper " << QS_BSDAUTH_HELPER << " failed." << std::endl;
++	return PamIpcExitCode::PamError;
++}
++#else
+ PamIpcExitCode PamSubprocess::exec(const char* configDir, const char* config, const char* user) {
+ 	logIf(this->log) << "Waiting for parent confirmation..." << std::endl;
+ 
+@@ -130,6 +195,7 @@ PamIpcExitCode PamSubprocess::exec(const char* configD
+ 
+ 	return code;
+ }
++#endif
+ 
+ void PamSubprocess::sendCode(PamIpcExitCode code) {
+ 	{
+@@ -149,6 +215,7 @@ fail:
+ 	_exit(1);
+ }
+ 
++#ifndef __OpenBSD__
+ int PamSubprocess::conversation(
+     int msgCount,
+     const pam_message** msgArray,
+@@ -204,3 +271,4 @@ fail:
+ 	free(responses); // NOLINT
+ 	_exit(1);
+ }
++#endif
