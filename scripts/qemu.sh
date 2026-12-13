@@ -17,6 +17,11 @@ qemu_accel() {
 	esac
 }
 
+# Print the path of the UEFI firmware that comes with QEMU.
+qemu_uefi_code() {
+	echo "$(cd "$(dirname "$(command -v $QEMU)")/../share/qemu" && pwd)/edk2-x86_64-code.fd"
+}
+
 # Serve directory $1 on 127.0.0.1 port $2 over HTTP in the background and
 # wait until file $3 in it can be fetched. Sets HTTPD_PID.
 # A VM with user-mode networking reaches the server as 10.0.2.2.

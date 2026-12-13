@@ -1,0 +1,126 @@
+#!/bin/sh
+#
+# Build the OmakaseBSD install image from the OpenBSD install image.
+# Runs as root on OpenBSD; build/image.sh runs it on the builder.
+#
+# usage: mkimage.sh outdisk indisk dir
+#
+#   outdisk  empty disk to build the image on, e.g. sd1
+#   indisk   disk holding the OpenBSD install image, e.g. sd2
+#   dir      directory with the build input:
+#              distrib/     patched OpenBSD source (only distrib/ is needed)
+#              SHA256.sig   OpenBSD's signed checksums of the sets
+#              firmware/    firmware packages to bundle
+#              sizes        "ROOTMB=<megabytes of the first partition>"
+#
+# The image is laid out like OpenBSD's, plus a second filesystem:
+#
+#   i  EFI system partition with the boot loader
+#   a  boot loader, ramdisk kernel, sets with their signed checksums, and
+#      the firmware packages, which the installer adds to the new system
+#   b  the unpacked firmware, base system's included, for the installer to
+#      mount on /etc/firmware so that the ramdisk kernel can load it
+#
+# The ramdisk kernel is OpenBSD's; only the installer scripts in its ramdisk
+# are replaced, by the files the ramdisk's list file names with the SCRIPT
+# keyword. The bsd.rd in the sets directory, which the installer puts on the
+# installed system, stays OpenBSD's, as do all sets.
+
+set -eu
+
+[ $# -eq 3 ] || { echo "usage: mkimage.sh outdisk indisk dir" >&2; exit 1; }
+OUT=$1
+IN=$2
+DIR=$3
+
+OSREV=$(sysctl -n kern.osrelease)
+ARCH=$(machine)
+LISTDIR=$DIR/distrib/$ARCH/ramdisk_cd
+TMP=$(mktemp -d /tmp/mkimage.XXXXXXXXXX)
+SRCMNT=$TMP/src
+DSTMNT=$TMP/dst
+RDMNT=$TMP/rd
+. "$DIR/sizes"
+
+cleanup() {
+	umount $RDMNT 2>/dev/null || true
+	[ -z "${VND-}" ] || vnconfig -u "$VND" 2>/dev/null || true
+	umount $DSTMNT 2>/dev/null || true
+	umount $SRCMNT 2>/dev/null || true
+	rm -rf "$TMP"
+}
+trap cleanup EXIT
+
+mkdir $SRCMNT $DSTMNT $RDMNT
+
+# Partition the disk.
+fdisk -yi -b 960 -f /usr/mdec/mbr $OUT >/dev/null
+printf '/\t%dM\n/etc/firmware\t1M-*\t100%%\n' "$ROOTMB" |
+	disklabel -wAT- $OUT >/dev/null
+disklabel $OUT | sed -n '/^  [a-p]:/p'
+disklabel $OUT | grep -q '^  b: .*4.2BSD' ||
+	{ echo "mkimage: no partition b" >&2; exit 1; }
+
+# The EFI system partition.
+newfs -q -t msdos /dev/r${OUT}i
+mount /dev/${OUT}i $DSTMNT
+mkdir -p $DSTMNT/efi/boot
+cp /usr/mdec/BOOTX64.EFI /usr/mdec/BOOTIA32.EFI $DSTMNT/efi/boot
+umount $DSTMNT
+
+# The ramdisk kernel: unpack the ramdisk, install the scripts the way
+# distrib/miniroot/list2sh.awk does, apply the list's chmod commands, and put
+# the ramdisk back.
+mount -o ro /dev/${IN}a $SRCMNT
+gzip -dc $SRCMNT/bsd >"$TMP/bsd.rd"
+rdsetroot -x "$TMP/bsd.rd" "$TMP/mr.fs"
+VND=$(vnconfig "$TMP/mr.fs")
+mount /dev/${VND}a $RDMNT
+sed -n 's/^SCRIPT[[:space:]]*${CURDIR}\/\([^[:space:]]*\)[[:space:]]*\([^[:space:]]*\)$/\1 \2/p' \
+    "$LISTDIR/list" |
+while read -r _src _dst; do
+	echo "ramdisk: $_dst"
+	sed -e '/^[ 	]*#[ 	].*$/d' -e '/^[ 	]*#$/d' \
+	    <"$LISTDIR/$_src" >"$RDMNT/$_dst"
+done
+sed -n 's/^SPECIAL[[:space:]]*\(chmod .*\)$/\1/p' "$LISTDIR/list" |
+while read -r _cmd; do
+	(cd $RDMNT && $_cmd)
+done
+df -k $RDMNT | sed 1d
+umount $RDMNT
+vnconfig -u "$VND"
+VND=
+rdsetroot "$TMP/bsd.rd" "$TMP/mr.fs"
+gzip -9cn "$TMP/bsd.rd" >"$TMP/bsd.gz"
+
+# The install filesystem.
+newfs -q -O 1 -m 0 -o space -i 524288 /dev/r${OUT}a
+mount /dev/${OUT}a $DSTMNT
+objcopy -S -R .comment /usr/mdec/boot $DSTMNT/boot
+installboot -r $DSTMNT $OUT /usr/mdec/biosboot $DSTMNT/boot
+install -c -m 555 -o root -g wheel "$TMP/bsd.gz" $DSTMNT/bsd
+ln $DSTMNT/bsd $DSTMNT/bsd.rd
+mkdir -p $DSTMNT/$OSREV/$ARCH
+cp -p $SRCMNT/$OSREV/$ARCH/* $DSTMNT/$OSREV/$ARCH
+install -c -m 644 -o root -g wheel "$DIR/SHA256.sig" $DSTMNT/$OSREV/$ARCH
+install -c -m 644 -o root -g wheel "$DIR"/firmware/*.tgz $DSTMNT
+df -k $DSTMNT | sed 1d
+umount $DSTMNT
+umount $SRCMNT
+
+# The firmware filesystem.
+newfs -q -O 1 -m 0 -o space /dev/r${OUT}b
+mount /dev/${OUT}b $DSTMNT
+cp -p /etc/firmware/* $DSTMNT
+for _f in "$DIR"/firmware/*.tgz; do
+	mkdir "$TMP/fw"
+	tar -xzf "$_f" -C "$TMP/fw" firmware
+	cp -Rp "$TMP"/fw/firmware/* $DSTMNT
+	rm -rf "$TMP/fw"
+done
+chown -R root:wheel $DSTMNT
+df -k $DSTMNT | sed 1d
+umount $DSTMNT
+
+echo "mkimage: done"

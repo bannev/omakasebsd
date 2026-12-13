@@ -58,28 +58,41 @@ Then, with `work/src` set up:
 
     build/image.sh
 
-writes `work/out/omakasebsd80.img`. It copies the OpenBSD install image, boots
-the builder with the copy attached as second disk and runs
-`build/remaster.sh` there, which:
+writes `work/out/omakasebsd80.img`. It boots the builder with an empty image
+file and the OpenBSD install image attached as disks and runs
+`build/mkimage.sh` there, which makes a new image with:
 
-- unpacks the ramdisk from the image's ramdisk kernel, replaces the installer
-  scripts with the ones from `work/src` (the files that
-  `distrib/amd64/ramdisk_cd/list` names with `SCRIPT`), and puts it back;
-- makes the image boot that kernel;
-- adds OpenBSD's signed `SHA256.sig` to the sets directory, so the installer
-  verifies the sets.
+- the EFI and BIOS boot loaders from the builder's `/usr/mdec`;
+- OpenBSD's ramdisk kernel, with the installer scripts in its ramdisk
+  replaced by the ones from `work/src` (the files that
+  `distrib/amd64/ramdisk_cd/list` names with `SCRIPT`);
+- the sets, copied from the OpenBSD image, with OpenBSD's signed
+  `SHA256.sig`, so the installer verifies them;
+- the firmware packages named by `BUNDLED_FIRMWARE` in `upstream.conf`. The
+  installer adds them to the installed system;
+- a second filesystem (partition `b`) with that firmware unpacked, plus the
+  base system's. The front-end mounts it on `/etc/firmware` so that the
+  ramdisk kernel can start wifi adapters.
 
 The kernel itself and all sets are OpenBSD's binaries, unchanged. This is a
 shortcut that works as long as we only change installer scripts: nothing is
 compiled. Changing the kernel configuration or the programs in the ramdisk
-needs a real build in `distrib/amd64/ramdisk_cd`, which is not set up.
+needs a real build in `distrib/amd64/ramdisk_cd`, which is not set up. The
+ramdisk has about 290K of free space.
 
-The image has about 400K and the ramdisk about 290K of free space. Adding
-firmware will need a larger image, built from scratch rather than by
-modifying a copy.
+Firmware packages are fetched from OpenBSD's firmware mirror and checked
+against the committed `upstream/<version>/firmware/SHA256.sig`. The mirror
+replaces packages when firmware is updated; when a download fails for that
+reason, update the committed checksum file from the mirror.
 
 `build/vm.sh start`, `stop` and `ssh` are there to poke around in the
-builder by hand.
+builder by hand. Always shut the builder down with `stop`: it waits for the
+kernel relink that every OpenBSD boot does, and powering off in the middle
+of that can leave the builder unbootable.
+
+The builder's SSH port (2222) and the test's HTTP port (8807) are fixed
+defaults. Two checkouts building or testing at the same time on one machine
+collide; set `OMAKASE_SSH_PORT` and `OMAKASE_HTTP_PORT` to tell them apart.
 
 ## Testing
 
@@ -102,16 +115,22 @@ Console logs are in `work/test/install.log` and `work/test/boot.log`. To
 watch the consoles live, run `test/watch.sh` in a second terminal (on macOS:
 `open -a Terminal test/watch.sh`).
 
-Not covered: UEFI boot (the VM boots with BIOS), wifi (it has a wired network
-card), the keyboard layout question (not asked on a serial console) and the
-disk question (the VM has one disk).
+`OMAKASE_FIRMWARE=uefi` runs install and boot with UEFI firmware instead of
+BIOS, and `OMAKASE_NET=none` in a VM without network interfaces, which takes
+the offline path of the installer.
+
+Not covered: wifi (QEMU has no wifi adapter; the picker has only been run
+against made-up scan output), the keyboard layout question (not asked on a
+serial console) and the disk question (the VM has one disk). Those need a
+real machine.
 
 ## Moving to a new OpenBSD release
 
 1. Set `OPENBSD_VERSION` in `upstream.conf`.
 2. Add `upstream/<version>/openbsd-<rev>-base.pub`, `upstream/<version>/SHA256.sig`
-   and `upstream/<version>/amd64/SHA256.sig` from the mirror. Check the key
-   against a second source: each release ships the next release's key in
+   and `upstream/<version>/amd64/SHA256.sig` from the mirror, and
+   `openbsd-<rev>-fw.pub` and `firmware/SHA256.sig` from the firmware
+   mirror. Check the keys against a second source: each release ships the next release's key in
    `/etc/signify/`, and it is in the OpenBSD source tree under `etc/signify/`.
 3. Run `scripts/src.sh refresh` if `work/src` has unsaved commits, remove
    `work/src`, then run `scripts/src.sh init`. Patches that no longer apply
@@ -122,6 +141,7 @@ disk question (the VM has one disk).
 
 ## Not there yet
 
-- Wifi: bundled firmware and the network question (see README.md).
-- A timezone: without a hint the install falls back to UTC.
+- Wifi on real hardware: written, not yet seen working.
+- A timezone question: an offline install ends up with the base system's
+  default, Canada/Mountain.
 - Signing the image with our own key.

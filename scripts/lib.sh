@@ -30,3 +30,13 @@ sha256_of() {
 pinned_hash() {
 	sed -n "s/^SHA256 ($2) = //p" "$1"
 }
+
+# Print the file names of the bundled firmware packages, as "firmware/<file>".
+firmware_files() {
+	for _d in $BUNDLED_FIRMWARE; do
+		_n=$(sed -n "s/^SHA256 (\($_d-firmware-[^)]*\)) = .*/\1/p" \
+		    "$PINNED/firmware/SHA256.sig")
+		[ -n "$_n" ] || die "no firmware package for $_d"
+		echo "firmware/$_n"
+	done
+}

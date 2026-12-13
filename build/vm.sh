@@ -3,13 +3,14 @@
 # Manage the builder: an OpenBSD VM that does the parts of the build that
 # need OpenBSD tools.
 #
-# usage: vm.sh create | start [disk-image] | stop | ssh [command ...]
+# usage: vm.sh create | start [disk-image ...] | stop | ssh [command ...]
 #
 #   create  Install stock OpenBSD from the pinned install image into
 #           work/builder/disk.qcow2. Root logs in over SSH with a key made
 #           for this builder.
-#   start   Boot the builder in the background and wait for SSH. A raw disk
-#           image given as argument is attached read-write as sd1.
+#   start   Boot the builder in the background and wait for SSH. Raw disk
+#           images given as arguments are attached as sd1, sd2, ...;
+#           read-only if prefixed with "ro:".
 #   stop    Shut the builder down.
 #   ssh     Run a command on the builder, or open a shell.
 #
@@ -100,11 +101,18 @@ start() {
 	running && die "builder is already running"
 
 	_extra=
-	if [ $# -gt 0 ]; then
-		[ -f "$1" ] || die "$1 not found"
-		_extra="-drive if=none,id=hd1,format=raw,file=$1
-		    -device virtio-blk-pci,drive=hd1"
-	fi
+	_n=0
+	for _img; do
+		_n=$((_n + 1))
+		_ro=off
+		case $_img in
+		ro:*)	_ro=on _img=${_img#ro:};;
+		esac
+		[ -f "$_img" ] || die "$_img not found"
+		_extra="$_extra
+		    -drive if=none,id=hd$_n,format=raw,readonly=$_ro,file=$_img
+		    -device virtio-blk-pci,drive=hd$_n"
+	done
 
 	# shellcheck disable=SC2046,SC2086
 	$QEMU $(qemu_args 0) $_extra -display none \
@@ -123,11 +131,15 @@ start() {
 
 stop() {
 	running || { echo "builder is not running"; return; }
-	builder_ssh halt -p || true
+	# Every boot relinks the kernel in the background. Let that finish:
+	# powering off in the middle of it can leave an unbootable kernel.
+	# The pattern is written so that it does not match this command.
+	builder_ssh 'while pgrep -qf "[r]eorder_kernel"; do sleep 2; done
+	    halt -p' || true
 	_i=0
 	while running; do
 		_i=$((_i + 1))
-		if [ $_i -ge 120 ]; then
+		if [ $_i -ge 900 ]; then
 			kill "$(cat "$PIDFILE")"
 			break
 		fi
@@ -142,5 +154,5 @@ create)	create;;
 start)	shift; start "$@";;
 stop)	stop;;
 ssh)	shift; builder_ssh "$@";;
-*)	die "usage: vm.sh create | start [disk-image] | stop | ssh [command ...]";;
+*)	die "usage: vm.sh create | start [disk-image ...] | stop | ssh [command ...]";;
 esac

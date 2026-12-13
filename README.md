@@ -118,9 +118,10 @@ Design context lives in `PRODUCT.md`, `DESIGN.md` and `.impeccable/`.
 
 ## Status
 
-Milestone 1 is reached: `build/image.sh` produces an install image that asks
-for a login name, one password and a confirmation, then installs OpenBSD 8.0
-onto an encrypted disk on its own, with the sets verified against OpenBSD's
-signature. A QEMU test installs it and boots the result. Wifi, the timezone
-and the desktop layer are not done. See [HACKING.md](HACKING.md) for how to
-build and test.
+`build/image.sh` produces an install image that asks for a wifi network (if
+there is no wired link), a login name, one password and a confirmation, then
+installs OpenBSD 8.0 onto an encrypted disk on its own, offline, with the
+sets verified against OpenBSD's signature. A QEMU test installs it and boots
+the result, with BIOS and UEFI, with and without network. The wifi step has
+not been confirmed on real hardware yet. The timezone and the desktop layer
+are not done. See [HACKING.md](HACKING.md) for how to build and test.

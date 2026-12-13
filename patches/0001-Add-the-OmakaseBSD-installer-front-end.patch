@@ -11,8 +11,8 @@ the installer prompt; the OpenBSD choices stay available.
 ---
  distrib/amd64/ramdisk_cd/list |   2 +
  distrib/miniroot/dot.profile  |   6 +-
- distrib/miniroot/omakase.sh   | 236 ++++++++++++++++++++++++++++++++++
- 3 files changed, 242 insertions(+), 2 deletions(-)
+ distrib/miniroot/omakase.sh   | 454 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 460 insertions(+), 2 deletions(-)
  create mode 100644 distrib/miniroot/omakase.sh
 
 diff --git a/distrib/amd64/ramdisk_cd/list b/distrib/amd64/ramdisk_cd/list
@@ -54,10 +54,10 @@ index d8a9cdc..38c3c81 100644
  		[uU]*)	/upgrade && break;;
 diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
 new file mode 100644
-index 0000000..c23bd14
+index 0000000..f0923c4
 --- /dev/null
 +++ b/distrib/miniroot/omakase.sh
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,454 @@
 +#!/bin/ksh
 +#
 +# OmakaseBSD installer front-end.
@@ -131,6 +131,219 @@ index 0000000..c23bd14
 +		[[ -n $MEDIA ]] && return
 +	done
 +	return 1
++}
++
++# Return the physical network interfaces.
++get_ifs() {
++	local _if _cloners=" $(echo $(ifconfig -C)) "
++
++	for _if in $(ifconfig 2>/dev/null | sed '/^[a-z]/!d;s/:.*//'); do
++		[[ $_cloners == *" ${_if%%+([0-9])} "* ]] || echo $_if
++	done
++}
++
++# Test if interface $1 is an 802.11 interface.
++is_wifi() {
++	ifconfig $1 2>/dev/null | grep -q "^[[:space:]]*ieee80211:"
++}
++
++# Bring interface $1 up and wait a few seconds for a link.
++has_link() {
++	local _i=0
++
++	ifconfig $1 up 2>/dev/null || return
++	while ((_i++ < 5)); do
++		ifconfig $1 | grep -q 'status: active' && return
++		sleep 1
++	done
++	return 1
++}
++
++# Quote the arguments for use in a hostname.if(5) file.
++quote() (
++	for _a; do
++		alias Q=$_a; _a=$(alias Q); print -rn -- " ${_a#Q=}"
++	done | sed '1s/ //'
++	echo
++)
++
++# Write the hostname.if(5) file for interface $1, with the optional
++# arguments as its first line. The installer moves it to the new system.
++write_hostname_if() {
++	local _hn=/tmp/i/hostname.$1
++
++	shift
++	rm -f $_hn
++	(umask 027
++	{
++		(($# > 0)) && quote "$@"
++		print "inet autoconf\ninet6 autoconf"
++	} >$_hn)
++}
++
++# Scan for networks on 802.11 interface $1 and store the names and the
++# security ('open', 'wep' or 'wpa') of the visible ones, strongest first and
++# without duplicates, in the arrays WLAN_NWID and WLAN_SEC.
++wifi_scan() {
++	local _l _nwid _sec _i _n=0
++
++	set -A WLAN_NWID
++	set -A WLAN_SEC
++	ifconfig $1 scan >/tmp/wlanscan 2>/dev/null
++	while IFS= read -r _l; do
++		_l=${_l##+([[:space:]])}
++		[[ $_l == 'nwid '* ]] || continue
++		_l=${_l#nwid }
++		_nwid=${_l%% chan +([0-9]) bssid *}
++		[[ $_nwid == \"*\" ]] && _nwid=${_nwid#\"} _nwid=${_nwid%\"}
++		[[ -n $_nwid ]] || continue
++		_i=0
++		while ((_i < _n)); do
++			[[ ${WLAN_NWID[_i]} == "$_nwid" ]] && continue 2
++			((_i++))
++		done
++		_sec=open
++		case ${_l##* } in
++		*wpa*)		_sec=wpa;;
++		*privacy*)	_sec=wep;;
++		esac
++		WLAN_NWID[_n]=$_nwid
++		WLAN_SEC[_n]=$_sec
++		((_n++))
++	done </tmp/wlanscan
++	rm -f /tmp/wlanscan
++}
++
++# Try to connect interface $1 to network $2 with WPA passphrase $3, which is
++# empty for an open network. With WPA the link only comes up once the
++# passphrase has been accepted.
++wifi_connect() {
++	local _if=$1 _i=0
++
++	ifconfig $_if -nwid -wpa -wpakey 2>/dev/null
++	if [[ -n $3 ]]; then
++		ifconfig $_if nwid "$2" wpakey "$3" up || return
++	else
++		ifconfig $_if nwid "$2" up || return
++	fi
++	while ((_i++ < 30)); do
++		ifconfig $_if | grep -q 'status: active' && return
++		sleep 1
++	done
++	return 1
++}
++
++# Ask which network 802.11 interface $1 should join and for its password,
++# try to connect and write the hostname.if(5) file. Return non-zero if wifi
++# is not set up.
++ask_wifi() {
++	local _if=$1 _i _nwid _sec _key
++
++	if ! ifconfig $_if up 2>/dev/null; then
++		echo "The wifi adapter $_if could not be started; skipping wifi."
++		return 1
++	fi
++
++	while :; do
++		echo "\nLooking for wifi networks..."
++		wifi_scan $_if
++		_i=0
++		while ((_i < ${#WLAN_NWID[*]})); do
++			_sec=
++			[[ ${WLAN_SEC[_i]} == open ]] && _sec=' (open)'
++			[[ ${WLAN_SEC[_i]} == wep ]] && _sec=' (WEP, not supported)'
++			print -r -- "    $((_i + 1)): ${WLAN_NWID[_i]}$_sec"
++			((_i++))
++		done
++		((_i == 0)) && echo "    none found"
++
++		ask "Wifi network? (number, name, 'r' to rescan or 'none')"
++		_sec=wpa
++		case $resp in
++		''|r)	continue
++			;;
++		none)	return 1
++			;;
++		+([0-9]))
++			_i=$((resp - 1))
++			if ((_i < 0 || _i >= ${#WLAN_NWID[*]})); then
++				echo "There is no network $resp."
++				continue
++			fi
++			_nwid=${WLAN_NWID[_i]}
++			_sec=${WLAN_SEC[_i]}
++			;;
++		*)	# A name, e.g. of a hidden network: assume WPA unless
++			# the scan says otherwise.
++			_nwid=$resp
++			_i=0
++			while ((_i < ${#WLAN_NWID[*]})); do
++				[[ ${WLAN_NWID[_i]} == "$_nwid" ]] &&
++					_sec=${WLAN_SEC[_i]}
++				((_i++))
++			done
++			;;
++		esac
++
++		_key=
++		case $_sec in
++		wep)	echo "WEP networks are not supported."
++			continue
++			;;
++		wpa)	ask_secret "Password for '$_nwid'? (will not echo)"
++			_key=$resp
++			if ((${#_key} < 8 || ${#_key} > 63)); then
++				echo "A wifi password has 8 to 63 characters."
++				continue
++			fi
++			;;
++		esac
++
++		echo -n "Connecting to '$_nwid'..."
++		if wifi_connect $_if "$_nwid" "$_key"; then
++			echo " connected."
++			break
++		fi
++		echo " failed."
++		ask "Try again? (yes, or 'keep' to use these settings anyway)" yes
++		[[ $resp == keep ]] && break
++	done
++
++	if [[ -n $_key ]]; then
++		write_hostname_if $_if join "$_nwid" wpakey "$_key"
++	else
++		write_hostname_if $_if join "$_nwid"
++	fi
++}
++
++# Decide how the network is configured. If a wired interface has a link, the
++# installer configures it and its name is stored in $NETIF. Otherwise the
++# install runs offline, the installer is told not to configure anything and
++# the hostname.if(5) files for the new system are written here: for wired
++# interfaces, so that they work once a cable is plugged in, and for the first
++# wifi adapter after asking for the network. The adapter's firmware is on the
++# second filesystem of the install media.
++setup_network() {
++	local _if
++
++	NETIF=
++	for _if in $(get_ifs); do
++		is_wifi $_if && continue
++		has_link $_if && NETIF=$_if && return
++	done
++
++	for _if in $(get_ifs); do
++		is_wifi $_if || write_hostname_if $_if
++	done
++
++	for _if in $(get_ifs); do
++		is_wifi $_if || continue
++		mount -o ro /dev/${MEDIA}b /etc/firmware 2>/dev/null
++		ask_wifi $_if
++		ifconfig $_if -nwid -wpa -wpakey down 2>/dev/null
++		umount /etc/firmware 2>/dev/null
++		break
++	done
 +}
 +
 +# Ask for the keyboard layout, apply it and store it in $KBD.
@@ -247,6 +460,8 @@ index 0000000..c23bd14
 +	dmesg | grep -q '^efi0 at bios0' && _pt=gpt
 +
 +	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
++Network interface to configure = ${NETIF:-done}
++Default IPv4 route = none
 +Password for root account = $PASSWORD
 +Start sshd(8) by default = no
 +Setup a user = $USERNAME
@@ -262,6 +477,8 @@ index 0000000..c23bd14
 +Which $MEDIA partition has the install sets = a${KBD:+
 +Choose your keyboard layout = $KBD}" >$RESPFILE)
 +}
++
++# Main program.
 +
 +cat <<__EOT
 +
@@ -280,6 +497,7 @@ index 0000000..c23bd14
 +fi
 +
 +ask_keyboard
++setup_network
 +ask_user
 +ask_password
 +ask_disk || exit 1

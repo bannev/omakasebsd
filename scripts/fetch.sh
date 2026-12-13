@@ -5,7 +5,9 @@
 # usage: fetch.sh file ...
 #
 # Files are named relative to the release directory on the mirror, e.g.
-# "src.tar.gz" or "amd64/install80.img".
+# "src.tar.gz" or "amd64/install80.img". Firmware packages, which live on a
+# separate mirror and are signed with a separate key, are named
+# "firmware/<package file>".
 #
 # Every file is checked against the signed checksum files committed under
 # upstream/<version>/. If signify(1) is installed, the signatures of those
@@ -21,13 +23,14 @@ for _s in signify signify-openbsd; do
 	command -v $_s >/dev/null 2>&1 && SIGNIFY=$_s && break
 done
 
-# Verify the signature of the committed checksum file $1.
+# Verify the signature of the committed checksum file $1 with the committed
+# key named $2 ("base" or "fw").
 verify_sig() {
 	if [ -z "$SIGNIFY" ]; then
 		echo "warning: signify not found, trusting committed ${1#$ROOT/}" >&2
 		return
 	fi
-	$SIGNIFY -V -e -q -p "$PINNED/openbsd-$OSREV-base.pub" -x "$1" \
+	$SIGNIFY -V -e -q -p "$PINNED/openbsd-$OSREV-$2.pub" -x "$1" \
 	    -m /dev/null || die "bad signature on $1"
 }
 
@@ -37,10 +40,21 @@ for _f; do
 	_sig=$PINNED/$_dir/SHA256.sig
 	[ "$_dir" = . ] && _sig=$PINNED/SHA256.sig
 	[ -f "$_sig" ] || die "no checksum file for $_f"
-	verify_sig "$_sig"
+	_key=base
+	_url=$OPENBSD_MIRROR/$OPENBSD_VERSION/$_f
+	if [ "$_dir" = firmware ]; then
+		_key=fw
+		_url=$OPENBSD_FIRMWARE_MIRROR/$OPENBSD_VERSION/$_name
+	fi
+	verify_sig "$_sig" $_key
 
 	_want=$(pinned_hash "$_sig" "$_name")
 	[ -n "$_want" ] || die "$_f is not listed in ${_sig#$ROOT/}"
+	# The firmware checksum file has base64 hashes rather than hex ones.
+	case $_want in
+	*=)	_want=$(echo "$_want" | openssl base64 -d | od -An -tx1 |
+		    tr -d ' \n');;
+	esac
 
 	_out=$DL/$_f
 	if [ -f "$_out" ] && [ "$(sha256_of "$_out")" = "$_want" ]; then
@@ -53,7 +67,7 @@ for _f; do
 	_progress=-sS
 	[ -t 2 ] && _progress=--progress-bar
 	curl -fL $_progress -o "$_out.part" \
-	    "$OPENBSD_MIRROR/$OPENBSD_VERSION/$_f"
+	    "$_url"
 	_got=$(sha256_of "$_out.part")
 	if [ "$_got" != "$_want" ]; then
 		rm -f "$_out.part"
