@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	1
+REVISION =	2
 
 CATEGORIES =	wayland x11
 
@@ -57,9 +57,12 @@ GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
 		truncate uniq wc
 
 # Interpreters and the tree's own location are spelled out all over it.
+# The shell runs its commands in login shells. A login shell reads the
+# user's .profile, which on OpenBSD sets PATH anew and loses Omarchy's
+# commands, so they become plain shells.
 do-build:
 	cd ${WRKSRC} && \
-	    grep -rIlE '^#! ?/|/usr/share/omarchy|/usr/bin/python3|/etc/pam.d/omarchy-lock-password' ${OMARCHY_PARTS} | \
+	    grep -rIlE '^#! ?/|/usr/share/omarchy|/usr/bin/python3|/etc/pam.d/omarchy-lock-password|"-lc"' ${OMARCHY_PARTS} | \
 	    xargs perl -pi -e ' \
 		if ($$. == 1) { \
 		    s,^\#! ?/bin/bash,\#!${LOCALBASE}/bin/bash,; \
@@ -67,6 +70,7 @@ do-build:
 		} \
 		s,/usr/share/omarchy,${TRUEPREFIX}/share/omarchy,g; \
 		s,/usr/bin/python3,${MODPY_BIN},g; \
+		s/"bash", "-lc"/"bash", "-c"/g; \
 		s,/etc/pam.d/omarchy-lock-password,${LOCALBASE}/libexec/quickshell-bsdauth,g; \
 		close ARGV if eof;'
 	find ${WRKSRC} -name '*.orig' -delete
