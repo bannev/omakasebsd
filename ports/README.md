@@ -38,29 +38,38 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 - `wayland/quickshell` is the commit Omarchy builds, with Omarchy's three
   patches and two of ours for OpenBSD (no `memfd_create`, no
   `sys/sysmacros.h`). PAM and greetd support are off: OpenBSD has neither.
-  It builds on arm64, `portcheck` and `port-lib-depends-check` are clean,
-  and it draws a layer-shell panel in a sway session without a GPU
+  `portcheck` and `port-lib-depends-check` are clean, and it draws a
+  layer-shell panel in a sway session without a GPU
   (`WLR_BACKENDS=headless WLR_RENDERER=pixman`, `QT_QUICK_BACKEND=software`),
   which is how the shell can be tested in the build VM.
 - `wayland/omarchy` is work in progress. It installs Omarchy's tree under
   `/usr/local/share/omarchy` with the interpreters and paths corrected, a
   directory of GNU tools and stand-ins for a few Linux commands that only
   an Omarchy session has on its `PATH`, `omarchy-setup-user` (configuration
-  and theme for a user) and `start-omarchy` (the session). In the test
-  session without a GPU the shell comes up with bar, launcher and menu, and
-  `Hyprland --verify-config` accepts the Lua configuration. Not working
-  yet: the lock screen (it needs PAM), notifications sent by Omarchy's
-  scripts (`busctl`), network and Bluetooth panels, a live theme switch
-  reaching the shell, and everything that talks to systemd. It has never
-  run under Hyprland itself.
+  and theme for a user) and `start-omarchy` (the session).
+- Tested on a laptop with Intel graphics (Tiger Lake, 3840x2400), amd64:
+  Hyprland starts from the console session, drives the display and draws.
+  `start-omarchy` brings up the Omarchy desktop: Hyprland takes Omarchy's
+  Lua configuration without errors (256 keybindings), the shell shows bar,
+  workspaces, menu and launcher, and Omarchy's terminal command opens a
+  themed terminal.
+- **Wayland programs have no OpenGL on OpenBSD**: the system's Mesa is
+  built without the Wayland platform for EGL. Hyprland itself is not
+  affected, it draws through GBM. The shell is, so `start-omarchy` sets
+  `QT_QUICK_BACKEND=software`; without it the screen stays black. The
+  shell's shader effects are lost that way. kitty falls back to X11
+  through Xwayland, where it is not scaled on a HiDPI display.
+- Not working yet in Omarchy: the lock screen (it needs PAM),
+  notifications sent by Omarchy's scripts (`busctl`), network and
+  Bluetooth panels, a live theme switch reaching the shell, and everything
+  that talks to systemd.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
   is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
   runs on arm64; `portcheck` complains only about one long line that the
   original port has too.
-- The ten Hyprland ports also build on amd64 (in an emulated VM, so they
-  have not been run there). Quickshell, Omarchy and Crush are not built on
-  amd64 yet.
+- Everything is built for amd64 too: the ten Hyprland ports in an emulated
+  VM, Quickshell and Crush on real hardware.
 - `scripts/pkg-publish.sh` signs the built packages and publishes them to
   the public package repository, https://pkg.omakasebsd.org/ (the
   `omakasebsd/pkg` repository on GitHub). The public key is

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Stands in for systemd-run where Omarchy uses it to start a program in a
+# scope or as a transient service: there are no units, so the program is
+# only started, in place for a scope and in the background otherwise.
+# Timers (--on-active, --on-calendar) are not done.
+scope=0
+while [ $# -gt 0 ]; do
+	case $1 in
+	--scope) scope=1; shift ;;
+	--on-active=*|--on-calendar=*|--on-active|--on-calendar)
+		echo "systemd-run: timers are not supported here" >&2
+		exit 1 ;;
+	-p|--property|--unit|--slice|--description|-u) shift 2 ;;
+	--) shift; break ;;
+	-*) shift ;;
+	*) break ;;
+	esac
+done
+[ $# -gt 0 ] || exit 2
+if [ $scope = 1 ]; then
+	exec "$@"
+fi
+"$@" >/dev/null 2>&1 </dev/null &

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Stands in for xdg-terminal-exec: open the default terminal, or run a
+# command in it. The terminal is $OMARCHY_TERMINAL or the first installed
+# of foot, kitty, alacritty and ghostty. foot comes first because it draws
+# without OpenGL, which Wayland programs do not have on OpenBSD.
+term=
+for t in $OMARCHY_TERMINAL foot kitty alacritty ghostty; do
+	command -v "$t" >/dev/null 2>&1 && term=$t && break
+done
+[ -n "$term" ] || { echo "xdg-terminal-exec: no terminal installed" >&2; exit 1; }
+
+app_id= title= dir=
+while [ $# -gt 0 ]; do
+	case $1 in
+	--print-id) echo "$term.desktop"; exit 0 ;;
+	--app-id=*) app_id=${1#*=}; shift ;;
+	--title=*) title=${1#*=}; shift ;;
+	--dir=*) dir=${1#*=}; shift ;;
+	-e|--) shift; break ;;
+	*) break ;;
+	esac
+done
+
+case $term in
+foot)
+	set -- ${app_id:+--app-id="$app_id"} ${title:+--title="$title"} \
+	    ${dir:+--working-directory="$dir"} "$@" ;;
+kitty)
+	set -- ${app_id:+--class="$app_id"} ${title:+--title="$title"} \
+	    ${dir:+--directory="$dir"} "$@" ;;
+alacritty)
+	[ $# -gt 0 ] && set -- -e "$@"
+	set -- ${app_id:+--class="$app_id"} ${title:+--title="$title"} \
+	    ${dir:+--working-directory="$dir"} "$@" ;;
+ghostty)
+	[ $# -gt 0 ] && set -- -e "$@"
+	set -- ${app_id:+--class="$app_id"} ${title:+--title="$title"} \
+	    ${dir:+--working-directory="$dir"} "$@" ;;
+esac
+exec "$term" "$@"

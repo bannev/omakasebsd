@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stands in for util-linux setsid: run a command in a session of its own.
+while [ $# -gt 0 ]; do
+	case $1 in
+	-f|--fork|-w|--wait|-c|--ctty) shift ;;
+	--) shift; break ;;
+	*) break ;;
+	esac
+done
+exec /usr/bin/perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' -- "$@"

@@ -18,6 +18,11 @@ export XDG_SESSION_TYPE=wayland
 : "${LANG:=en_US.UTF-8}"
 export LANG
 
+# OpenBSD's Mesa has no Wayland platform for EGL, so a Wayland program gets
+# no OpenGL. Qt Quick, which the shell is written in, then draws nothing at
+# all unless told to draw in software.
+export QT_QUICK_BACKEND=software
+
 # The shell watches several hundred files and kqueue takes a descriptor for
 # each.
 ulimit -n "$(ulimit -Hn)"

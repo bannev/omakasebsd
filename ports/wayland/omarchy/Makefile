@@ -6,6 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
+REVISION =	0
 
 CATEGORIES =	wayland x11
 
@@ -81,7 +82,7 @@ do-install:
 .for t in awk find grep sed xargs
 	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
 .endfor
-.for f in magick setpriv systemd-cat
+.for f in magick setpriv setsid systemd-cat systemd-run xdg-terminal-exec
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${COMPAT_DIR}/$f
 .endfor
 .for f in start-omarchy omarchy-setup-user

@@ -37,6 +37,7 @@ libexec/omarchy/compat/rm
 libexec/omarchy/compat/sed
 libexec/omarchy/compat/seq
 libexec/omarchy/compat/setpriv
+libexec/omarchy/compat/setsid
 libexec/omarchy/compat/sha1sum
 libexec/omarchy/compat/sha256sum
 libexec/omarchy/compat/shuf
@@ -46,6 +47,7 @@ libexec/omarchy/compat/split
 libexec/omarchy/compat/stat
 libexec/omarchy/compat/stdbuf
 libexec/omarchy/compat/systemd-cat
+libexec/omarchy/compat/systemd-run
 libexec/omarchy/compat/tac
 libexec/omarchy/compat/tail
 libexec/omarchy/compat/tee
@@ -56,6 +58,7 @@ libexec/omarchy/compat/truncate
 libexec/omarchy/compat/uniq
 libexec/omarchy/compat/wc
 libexec/omarchy/compat/xargs
+libexec/omarchy/compat/xdg-terminal-exec
 @fontdir share/fonts/omarchy/
 share/fonts/omarchy/omarchy.ttf
 share/omarchy/
