@@ -1,0 +1,8 @@
+#!/bin/sh
+# ImageMagick 7's one command, on top of the ImageMagick 6 OpenBSD has.
+case $1 in
+convert|identify|mogrify|composite|montage|compare)
+	tool=$1; shift
+	exec "${LOCALBASE}/bin/$tool" "$@" ;;
+esac
+exec ${LOCALBASE}/bin/convert "$@"

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Gives the user Omarchy's configuration and a theme. Files the user
+# already has are left alone. On Linux Omarchy's installer does this.
+
+OMARCHY_PATH=${OMARCHY_PATH:-${TRUEPREFIX}/share/omarchy}
+export OMARCHY_PATH
+PATH=${TRUEPREFIX}/libexec/omarchy/compat:$OMARCHY_PATH/bin:$PATH
+export PATH
+
+config=${XDG_CONFIG_HOME:-$HOME/.config}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy
+
+mkdir -p "$config" "$state/current" "$state/toggles" "$config/omarchy/themes"
+cp -Rn "$OMARCHY_PATH/config/." "$config/"
+
+if [ ! -s "$state/current/theme.name" ]; then
+	OMARCHY_THEME_HEADLESS=1 omarchy-theme-set "$(omarchy-theme-default)"
+fi

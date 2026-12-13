@@ -17,6 +17,7 @@ built from, and a newer Crush.
 | `wayland/aquamarine` | 0.16.0 | backend: DRM/KMS, libinput, libseat |
 | `wayland/hyprland` | 0.57.2 | the compositor |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
+| `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
@@ -41,13 +42,26 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   and it draws a layer-shell panel in a sway session without a GPU
   (`WLR_BACKENDS=headless WLR_RENDERER=pixman`, `QT_QUICK_BACKEND=software`),
   which is how the shell can be tested in the build VM.
+- `wayland/omarchy` is work in progress. It installs Omarchy's tree under
+  `/usr/local/share/omarchy` with the interpreters and paths corrected, a
+  directory of GNU tools and stand-ins for a few Linux commands that only
+  an Omarchy session has on its `PATH`, `omarchy-setup-user` (configuration
+  and theme for a user) and `start-omarchy` (the session). In the test
+  session without a GPU the shell comes up with bar, launcher and menu, and
+  `Hyprland --verify-config` accepts the Lua configuration. Not working
+  yet: the lock screen (it needs PAM), notifications sent by Omarchy's
+  scripts (`busctl`), network and Bluetooth panels, a live theme switch
+  reaching the shell, and everything that talks to systemd. It has never
+  run under Hyprland itself.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
   is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and
   runs on arm64; `portcheck` complains only about one long line that the
   original port has too.
-- Not built on amd64 yet. The ports have nothing architecture-specific in
-  them, but that is an expectation, not a test result.
+- The ten Hyprland ports also build on amd64 (in an emulated VM, so they
+  have not been run there). Quickshell, Omarchy and Crush are not built on
+  amd64 yet.
+- The built packages are in `packages/`, see `packages/README.md`.
 
 ## Known gaps
 
@@ -71,7 +85,7 @@ The ports are built in an OpenBSD VM, see `scripts/portvm.sh`:
     scripts/portvm.sh start
     scripts/portvm.sh build       # runs in the background in the VM
     scripts/portvm.sh ssh tail /home/build.log
-    scripts/portvm.sh packages    # copies them to work/portvm/<arch>/packages/
+    scripts/portvm.sh packages    # copies them to packages/<release>/<arch>/
 
 The VM runs the host's architecture where the host can virtualize it (arm64
 on an Apple Silicon Mac), because an emulated VM is much slower. Set

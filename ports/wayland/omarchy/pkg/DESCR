@@ -1,0 +1,9 @@
+Omarchy is the desktop of the Linux distribution of the same name: a
+Hyprland configuration with its keybindings and window rules, a shell
+written for Quickshell (bar, app launcher, menus, notifications, lock
+screen), themes that restyle the desktop and its apps together, and the
+commands that drive all of it.
+
+This is Omarchy's tree as its desktop reads it, without the Arch Linux
+installer, adapted to OpenBSD. start-omarchy starts the desktop from the
+console.

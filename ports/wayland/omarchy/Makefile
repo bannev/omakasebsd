@@ -1,0 +1,91 @@
+COMMENT =	Omarchy desktop: Hyprland configuration, shell and themes
+
+# master on 2026-12-13, which calls itself 4.0.0.alpha
+GH_ACCOUNT =	basecamp
+GH_PROJECT =	omarchy
+GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
+DISTNAME =	omarchy-4.0.0alpha0
+PKGNAME =	omarchy-4.0.0alpha0
+
+CATEGORIES =	wayland x11
+
+HOMEPAGE =	https://omarchy.org/
+
+# MIT
+PERMIT_PACKAGE =	Yes
+
+MODULES =	lang/python
+MODPY_BUILDDEP =	No
+
+# Omarchy's scripts are bash and written against the GNU tools. They find
+# those under their usual names in ${COMPAT_DIR}, which only an Omarchy
+# session has on its PATH.
+RUN_DEPENDS =	fonts/jetbrains-mono \
+		fonts/nerd-fonts/symbolsonly \
+		graphics/ImageMagick \
+		lang/gawk \
+		misc/findutils \
+		net/socat \
+		shells/bash \
+		sysutils/coreutils \
+		sysutils/flock \
+		sysutils/ggrep \
+		sysutils/inotify-tools \
+		textproc/gsed \
+		textproc/jq \
+		wayland/hyprland \
+		wayland/quickshell \
+		x11/dbus \
+		x11/gtk+3
+
+PKG_ARCH =	*
+NO_TEST =	Yes
+
+OMARCHY_DIR =	${PREFIX}/share/omarchy
+COMPAT_DIR =	${PREFIX}/libexec/omarchy/compat
+
+# What of the tree a running desktop reads. The rest is the Arch installer,
+# its tests, migrations and the manual.
+OMARCHY_PARTS =	LICENSE applications bin config default icon.png icon.txt \
+		icons install/helpers logo.svg logo.txt shell themes version
+
+GNU_COREUTILS =	base64 basename cat chmod comm cp cut date df dirname du env \
+		head install ln ls md5sum mkdir mktemp mv nproc numfmt od \
+		paste printf readlink realpath rm seq sha1sum sha256sum shuf \
+		sleep sort split stat stdbuf tac tail tee timeout touch tr \
+		truncate uniq wc
+
+# Interpreters and the tree's own location are spelled out all over it.
+do-build:
+	cd ${WRKSRC} && \
+	    grep -rIlE '^#! ?/|/usr/share/omarchy|/usr/bin/python3' ${OMARCHY_PARTS} | \
+	    xargs perl -pi -e ' \
+		if ($$. == 1) { \
+		    s,^\#! ?/bin/bash,\#!${LOCALBASE}/bin/bash,; \
+		    s,^\#! ?/usr/bin/(env )?python3,\#!${MODPY_BIN},; \
+		} \
+		s,/usr/share/omarchy,${TRUEPREFIX}/share/omarchy,g; \
+		s,/usr/bin/python3,${MODPY_BIN},g; \
+		close ARGV if eof;'
+	find ${WRKSRC} -name '*.orig' -delete
+
+do-install:
+	${INSTALL_DATA_DIR} ${OMARCHY_DIR} ${COMPAT_DIR}
+	cd ${WRKSRC} && pax -rw ${OMARCHY_PARTS} ${OMARCHY_DIR}
+	${INSTALL_DATA_DIR} ${PREFIX}/share/fonts/omarchy
+	${INSTALL_DATA} ${WRKSRC}/default/fonts/omarchy/omarchy.ttf \
+	    ${PREFIX}/share/fonts/omarchy
+.for t in ${GNU_COREUTILS}
+	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
+.endfor
+.for t in awk find grep sed xargs
+	ln -s ${LOCALBASE}/bin/g$t ${COMPAT_DIR}/$t
+.endfor
+.for f in magick setpriv systemd-cat
+	${SUBST_PROGRAM} ${FILESDIR}/$f ${COMPAT_DIR}/$f
+.endfor
+.for f in start-omarchy omarchy-setup-user
+	${SUBST_PROGRAM} ${FILESDIR}/$f ${PREFIX}/bin/$f
+.endfor
+
+.include <bsd.port.mk>

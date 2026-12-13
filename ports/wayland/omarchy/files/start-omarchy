@@ -1,0 +1,30 @@
+#!/bin/sh
+# Starts the Omarchy desktop from the console: Hyprland with Omarchy's
+# configuration. On Linux uwsm and systemd do this.
+
+export OMARCHY_PATH=${TRUEPREFIX}/share/omarchy
+PATH=$HOME/.local/bin:${TRUEPREFIX}/libexec/omarchy/compat:$OMARCHY_PATH/bin:$PATH
+export PATH
+
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+	XDG_RUNTIME_DIR=/tmp/run-$(id -u)
+	export XDG_RUNTIME_DIR
+fi
+mkdir -p -m 700 "$XDG_RUNTIME_DIR" || exit 1
+
+export XDG_CURRENT_DESKTOP=Hyprland
+export XDG_SESSION_DESKTOP=Hyprland
+export XDG_SESSION_TYPE=wayland
+: "${LANG:=en_US.UTF-8}"
+export LANG
+
+# The shell watches several hundred files and kqueue takes a descriptor for
+# each.
+ulimit -n "$(ulimit -Hn)"
+
+# First login: Omarchy's configuration and a theme.
+[ -s "$HOME/.local/state/omarchy/current/theme.name" ] || omarchy-setup-user
+
+. "$OMARCHY_PATH/default/uwsm/default"
+
+exec dbus-run-session -- start-hyprland "$@"

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Stands in for systemd-cat: there is no journal, so the command's output
+# goes to a log file named for its tag.
+tag=omarchy
+while [ $# -gt 0 ]; do
+	case $1 in
+	-t|--identifier) tag=$2; shift 2 ;;
+	--identifier=*) tag=${1#*=}; shift ;;
+	-p|--priority) shift 2 ;;
+	--) shift; break ;;
+	-*) shift ;;
+	*) break ;;
+	esac
+done
+dir=${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/log
+mkdir -p "$dir"
+[ -f "$dir/$tag.log" ] && mv -f "$dir/$tag.log" "$dir/$tag.log.0"
+exec "$@" >"$dir/$tag.log" 2>&1

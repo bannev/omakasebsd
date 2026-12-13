@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stands in for util-linux setpriv where Omarchy uses it to have a helper
+# die with its parent: OpenBSD has no such request, so only run the helper.
+while [ $# -gt 0 ]; do
+	case $1 in
+	--pdeathsig) shift 2 ;;
+	--pdeathsig=*) shift ;;
+	--) shift; break ;;
+	*) break ;;
+	esac
+done
+exec "$@"
