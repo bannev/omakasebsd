@@ -19,7 +19,7 @@
 #
 # so that this works on a system that has the key in /etc/signify/:
 #
-#   PKG_PATH=https://pkg.omakasebsd.org/%v/packages/%a/:installpath
+#   PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:installpath
 #
 # The secret key is $PKG_KEY, by default
 # ~/.config/omakasebsd/omakasebsd-<rel>-pkg.sec; it is never in a

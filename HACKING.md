@@ -167,8 +167,11 @@ the disk question). Those need a real machine.
 
 ## Package repository
 
-Our packages are served from `https://pkg.omakasebsd.org/<release>/<arch>/`,
-which is GitHub Pages on the public repository `omakasebsd/pkg`. It holds only
+Our packages are served from
+`http://pkg.omakasebsd.org/<release>/packages/<arch>/`, the layout of an
+OpenBSD mirror, which is GitHub Pages on the public repository
+`omakasebsd/pkg`. It is http for now: Pages has not issued a certificate for
+the domain, so https fails. `pkg_add` checks the packages' signatures. It holds only
 what `ports/` builds; everything else comes from OpenBSD's mirrors.
 `site/usr/local/sbin/omakase-update` lists ours first in `PKG_PATH`.
 

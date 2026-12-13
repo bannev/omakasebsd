@@ -21,8 +21,9 @@
 #
 # - The ports tree of the release is unpacked under work/ports/, and the
 #   build directories, distfiles and packages of the framework live there
-#   too. /usr/ports and /etc/mk.conf are not needed; a mk.conf that sets
-#   variables of the ports framework can still get in the way.
+#   too. /usr/ports is not used, and the directories are given on make's
+#   command line, so that an /etc/mk.conf which names others, as
+#   scripts/portvm-build.sh writes it, does not redirect the build.
 # - Our ports are built where they are, in ports/: PORTSDIR_PATH puts that
 #   directory in front of the tree.
 # - Build dependencies that OpenBSD has packages for are installed as
@@ -78,7 +79,12 @@ port_make() {
 	[ "$(id -u)" -eq 0 ] && _sudo=
 	(cd "$ROOT/ports/$_port" &&
 	    make PORTSDIR="$PORTSDIR" PORTSDIR_PATH="$ROOT/ports:$PORTSDIR" \
-	    SUDO="$_sudo" "$@")
+	    WRKOBJDIR="$PORTSDIR/pobj" DISTDIR="$PORTSDIR/distfiles" \
+	    PACKAGE_REPOSITORY="$PORTSDIR/packages" \
+	    PLIST_REPOSITORY="$PORTSDIR/plist" \
+	    BULK_COOKIES_DIR="$PORTSDIR/bulk/$(machine -a)" \
+	    UPDATE_COOKIES_DIR="$PORTSDIR/update/$(machine -a)" \
+	    PORTS_PRIVSEP=No SUDO="$_sudo" "$@")
 }
 
 build() {

@@ -10,8 +10,10 @@ set -eu
 [ "$(id -u)" -eq 0 ] || exec doas "$0" "$@"
 
 # Ours comes first, so that our packages win over OpenBSD's of the same or
-# an older version. "installpath" is the mirror in /etc/installurl.
-export PKG_PATH='https://pkg.omakasebsd.org/%v/%a/:installpath'
+# an older version. "installpath" is the mirror in /etc/installurl. http,
+# because the repository has no certificate yet; pkg_add(1) checks the
+# signatures of the packages.
+export PKG_PATH='http://pkg.omakasebsd.org/%v/packages/%a/:installpath'
 
 _rc=0
 syspatch || _rc=$?

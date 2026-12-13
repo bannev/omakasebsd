@@ -14,7 +14,7 @@ description: >
 [OmakaseBSD](https://omakasebsd.org) is an opinionated OpenBSD distribution inspired by [Omarchy](https://omarchy.org): OpenBSD served finished — encrypted by default, with out-of-the-box Wi-Fi, a preconfigured Hyprland + Quickshell desktop, and first-class support for AI coding agents.
 
 - **Main repository:** https://github.com/omakasebsd/omakasebsd
-- **Package repository:** https://pkg.omakasebsd.org (served from https://github.com/omakasebsd/pkg)
+- **Package repository:** http://pkg.omakasebsd.org (served from https://github.com/omakasebsd/pkg)
 - **Website:** https://omakasebsd.org (source in `web/` of `omakasebsd/omakasebsd`)
 - **Base OS:** Pinned to a single OpenBSD release (currently **OpenBSD 8.0**; primary target `amd64`, ports also built on `arm64`)
 
@@ -33,13 +33,13 @@ OmakaseBSD is a **thin fork**: OpenBSD's kernel, `base`, `comp`, `x*`, and `game
 
 2. **Additional OpenBSD ports (`ports/`):**
    - Packages not in the OpenBSD ports tree (or newer than upstream): `hyprland` (0.57.2) and its ecosystem (`aquamarine`, `hyprutils`, `hyprlang`, `hyprcursor`, `hyprgraphics`, `hyprwire`, `hyprland-protocols`, `hyprwayland-scanner`, `glaze`), plus `crush` and `omarchy`.
-   - Served from `https://pkg.omakasebsd.org/<release>/<arch>/` and signed with OmakaseBSD's `signify(1)` key.
+   - Served from `http://pkg.omakasebsd.org/<release>/packages/<arch>/` and signed with OmakaseBSD's `signify(1)` key.
 
 3. **System overlay (`site/`):**
    - `/etc/doas.conf` for privilege elevation (`doas(1)`).
    - `/usr/local/sbin/omakase-update` for updating base + packages:
      - Runs `syspatch` for OpenBSD base security patches.
-     - Runs `pkg_add -u` with `PKG_PATH='https://pkg.omakasebsd.org/%v/%a/:installpath'` so OmakaseBSD packages take precedence over stock OpenBSD mirrors.
+     - Runs `pkg_add -u` with `PKG_PATH='http://pkg.omakasebsd.org/%v/packages/%a/:installpath'` so OmakaseBSD packages take precedence over stock OpenBSD mirrors.
    - `/usr/local/share/omarchy/default/agents/skills/omakasebsd/` (this skill), linked into `~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, etc. by `omarchy-agent-skills-link`.
 
 4. **Preconfigured Wayland desktop:**

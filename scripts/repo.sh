@@ -1,7 +1,9 @@
 #!/bin/sh
 #
 # The package repository at pkg.omakasebsd.org, served by GitHub Pages from
-# the public repository omakasebsd/pkg.
+# the public repository omakasebsd/pkg. It is laid out like an OpenBSD
+# mirror, <release>/packages/<arch>/, which is where installed systems look:
+# PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:installpath
 #
 # usage: repo.sh [build | fetch | sign | publish]
 #
@@ -130,20 +132,20 @@ publish() {
 	fi
 
 	if ls "$SIGNED"/*.tgz >/dev/null 2>&1; then
-		rm -rf "${_s:?}/$OPENBSD_VERSION/$ARCH"
-		mkdir -p "$_s/$OPENBSD_VERSION/$ARCH"
-		cp "$SIGNED"/*.tgz "$_s/$OPENBSD_VERSION/$ARCH/"
+		rm -rf "${_s:?}/$OPENBSD_VERSION/packages/$ARCH"
+		mkdir -p "$_s/$OPENBSD_VERSION/packages/$ARCH"
+		cp "$SIGNED"/*.tgz "$_s/$OPENBSD_VERSION/packages/$ARCH/"
 	fi
 
 	echo "$DOMAIN" >"$_s/CNAME"
 	: >"$_s/.nojekyll"
-	for _d in "$_s"/*/*/; do
+	for _d in "$_s"/*/packages/*/; do
 		[ -d "$_d" ] || continue
 		# shellcheck disable=SC2046
 		index "${_d%/}" $(cd "$_d" && ls | grep '\.tgz$')
 	done
 	# shellcheck disable=SC2046
-	index "$_s" $(cd "$_s" && ls -d */*/ 2>/dev/null)
+	index "$_s" $(cd "$_s" && ls -d */packages/*/ 2>/dev/null)
 
 	# GitHub's limits: 100 MB a file, about 1 GB a site.
 	[ -z "$(find "$_s" -type f -size +99000k)" ] || die "a file is too large"
