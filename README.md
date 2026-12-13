@@ -80,4 +80,6 @@ The opinionated Omarchy-style part (packages, configs, desktop) goes into
 
 ## Status
 
-Early setup. Nothing is buildable yet.
+Early setup. The repository has the pinned upstream release, an (empty) patch
+stack and a QEMU test that runs an unattended, encrypted install of stock
+OpenBSD. We do not build our own image yet. See [HACKING.md](HACKING.md).

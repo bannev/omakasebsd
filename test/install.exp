@@ -1,0 +1,66 @@
+#!/usr/bin/expect -f
+#
+# Drive an unattended install over the serial console.
+#
+# usage: install.exp logfile response-file-url qemu-command ...
+#
+# The VM must be started with -no-reboot, so that the installer's final
+# reboot ends the run.
+
+proc fail {msg} {
+	puts stderr "\nFAIL: $msg"
+	catch {close}
+	exit 1
+}
+
+set log [lindex $argv 0]
+set url [lindex $argv 1]
+log_file -noappend $log
+spawn {*}[lrange $argv 2 end]
+
+# The boot loader talks to the BIOS console, which QEMU mirrors to the serial
+# line. Switch the loader and the kernel to the serial console proper.
+set timeout 300
+expect {
+	"boot>"		{}
+	timeout		{ fail "no boot loader prompt" }
+	eof		{ fail "QEMU exited before the boot loader prompt" }
+}
+send "set tty com0\r"
+expect {
+	"boot>"		{}
+	timeout		{ fail "no boot loader prompt on com0" }
+}
+send "boot\r"
+
+set timeout 1800
+expect {
+	"(A)utoinstall or (S)hell?"	{}
+	timeout		{ fail "installer did not start" }
+	eof		{ fail "QEMU exited before the installer started" }
+}
+send "a\r"
+
+expect {
+	"Response file location?"	{}
+	timeout		{ fail "installer did not ask for the response file" }
+}
+send "$url\r"
+
+# Everything from here on is unattended.
+set timeout 14400
+expect {
+	"CONGRATULATIONS!"		{}
+	"Question has no answer"	{ fail "response file is incomplete" }
+	"failed; check /tmp/ai/ai.log"	{ fail "autoinstall failed" }
+	"non-interactive mode aborted"	{ fail "response file not fetched" }
+	timeout		{ fail "install did not finish" }
+	eof		{ fail "QEMU exited during the install" }
+}
+
+set timeout 600
+expect {
+	eof		{}
+	timeout		{ fail "installer did not reboot" }
+}
+puts "\nPASS: install"

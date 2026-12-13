@@ -1,0 +1,76 @@
+#!/usr/bin/expect -f
+#
+# Boot an installed disk over the serial console, unlock it, log in as root
+# and check that the root disk is a softraid CRYPTO volume.
+#
+# usage: boot.exp logfile qemu-command ...
+#
+# Credentials come from OMAKASE_TEST_PASSPHRASE and OMAKASE_TEST_ROOTPASS.
+
+proc fail {msg} {
+	puts stderr "\nFAIL: $msg"
+	catch {close}
+	exit 1
+}
+
+set log [lindex $argv 0]
+log_file -noappend $log
+spawn {*}[lrange $argv 1 end]
+
+set timeout 300
+expect {
+	"Passphrase:"	{}
+	"boot>"		{ fail "boot loader did not ask for a passphrase" }
+	timeout		{ fail "no passphrase prompt" }
+	eof		{ fail "QEMU exited before the passphrase prompt" }
+}
+# The boot loader reads the BIOS keyboard buffer, which holds 15 keys. Type
+# slowly, or the end of the passphrase is dropped.
+set send_slow {1 0.1}
+send -s "$env(OMAKASE_TEST_PASSPHRASE)\r"
+
+# The first boot also runs rc.firsttime, which can take a while.
+set timeout 7200
+expect {
+	-re "login: $"	{}
+	"Passphrase:"	{ fail "passphrase was not accepted" }
+	timeout		{ fail "no login prompt" }
+	eof		{ fail "QEMU exited before the login prompt" }
+}
+send "root\r"
+expect {
+	"Password:"	{}
+	timeout		{ fail "no password prompt" }
+}
+send "$env(OMAKASE_TEST_ROOTPASS)\r"
+
+set timeout 300
+expect {
+	-re "# $"	{}
+	"Login incorrect" { fail "root login failed" }
+	timeout		{ fail "no shell prompt" }
+}
+
+# The volume line of bioctl(8) reads "softraid0 0 Online <size> sd1 CRYPTO".
+send "bioctl softraid0\r"
+expect {
+	-re "softraid0\[^\r\n\]*CRYPTO"	{}
+	timeout		{ fail "root disk is not a CRYPTO volume" }
+}
+expect -re "# $"
+
+# Check that / lives on that volume.
+send "df / | grep -c `bioctl softraid0 | awk '/CRYPTO/ {print \$5}'`a\r"
+expect {
+	-re "\n1\r"	{}
+	timeout		{ fail "/ is not on the CRYPTO volume" }
+}
+expect -re "# $"
+
+send "halt -p\r"
+set timeout 600
+expect {
+	eof		{}
+	timeout		{ fail "system did not power off" }
+}
+puts "\nPASS: boot"
