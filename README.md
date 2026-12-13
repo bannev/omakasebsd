@@ -88,12 +88,15 @@ OpenBSD's base sets unmodified for now.
 
 ## Build and test
 
-- **Build host**: the image is put together with OpenBSD tools, in an
-  OpenBSD/amd64 VM that the build scripts create and drive from macOS or
-  Linux. Nothing is compiled so far: we replace the installer scripts inside
-  OpenBSD's own ramdisk kernel.
+- **Build host**: building is done natively on OmakaseBSD/amd64 machines,
+  no longer in VMs on a Mac. The image is put together with OpenBSD tools;
+  the build scripts still run those in a builder VM of their own and have
+  yet to be ported to run directly on the machine. Nothing in the installer
+  is compiled so far: we replace the installer scripts inside OpenBSD's own
+  ramdisk kernel.
 - **Testing**: scripted QEMU installs over the serial console for regression
-  tests. Wifi cannot be tested in a VM and needs real hardware.
+  tests, run on OmakaseBSD machines as well. Wifi cannot be tested in a VM
+  and needs real hardware.
 - **Signing**: the image and the site set are to be signed with our own
   `signify(1)` keys (not done yet).
 
@@ -107,8 +110,13 @@ the volume:
 
     fdisk -iy sd1                 # on a UEFI machine: fdisk -gy -b 532480 sd1
     echo 'RAID *' | disklabel -w -A -T- sd1
-    bioctl -R sd1a sd2
+    bioctl -R /dev/sd1a sd2
     installboot sd2
+
+This has not been tested to the end. The two partitioning commands ran in a
+VM; `bioctl -R` there refused the bare name `sd1a` ("target not specified"),
+hence the device path, and the rebuild itself and `installboot` after it
+have not been run yet.
 
 ## Later: the desktop layer
 

@@ -5,20 +5,32 @@
     upstream.conf     the OpenBSD release we are based on
     upstream/         release signing key and signed checksum files, per release
     patches/          our changes to the OpenBSD source, one file per commit
-    scripts/          host-side tooling (runs on macOS, Linux, OpenBSD)
-    build/            builds the install image, with the help of an OpenBSD VM
+    scripts/          tooling: downloads, patch stack, ports, packages
+    build/            builds the install image
     ports/            OpenBSD ports we add (Hyprland), see ports/README.md
     test/             QEMU install and boot test
     work/             downloads, unpacked source, VM disks, logs (not tracked)
 
+## Where to build and test
+
+Building and testing are done natively on OmakaseBSD/amd64 machines. They
+are no longer done on a Mac, and not in VMs on one: no builder VM, no ports
+VM and no QEMU test VM there. A Mac is still fine for editing, for the patch
+stack (`scripts/src.sh`) and for the website.
+
+The scripts have not caught up with this. `build/image.sh`,
+`build/packages.sh` and `scripts/portvm.sh` still hand every step that needs
+OpenBSD to a VM they start themselves, and nothing here has been run on an
+OmakaseBSD machine as the host yet. The sections below describe what the
+scripts do today; porting them to run directly on the machine is listed
+under "Not there yet".
+
 ## Host requirements
 
-`git`, `curl`, `expect`, `python3`, `ssh`, and `qemu` (which provides
-`qemu-system-x86_64` and `qemu-img`) for building and testing. `signify` is
-optional but recommended: with it, downloads are verified against the release
-signature, not just against the checksum files committed here. On macOS:
-
-    brew install qemu signify-osx
+`git`, `curl`, `expect`, `python3` and `qemu` (which provides
+`qemu-system-x86_64` and `qemu-img`). `ssh` and `signify` are part of the
+base system; with `signify`, downloads are verified against the release
+signature, not just against the checksum files committed here.
 
 ## Upstream files
 
@@ -48,9 +60,10 @@ it.
 
 ## Building the install image
 
-The build needs OpenBSD tools (`rdsetroot`, `vnconfig`, FFS), so that part
-runs in a builder VM. Create it once; it is a stock OpenBSD install made from
-the pinned install image:
+The build needs OpenBSD tools (`rdsetroot`, `vnconfig`, FFS). An OmakaseBSD
+machine has them, but the scripts do not use them directly yet: that part
+still runs in a builder VM, which they start with QEMU. Create it once; it
+is a stock OpenBSD install made from the pinned install image:
 
     build/vm.sh create
 
@@ -97,9 +110,8 @@ replaces packages when firmware is updated; when a download fails for that
 reason, update the committed checksum file from the mirror.
 
 The packages to install are named by `BUNDLED_PACKAGES` in `upstream.conf`.
-Those from our own ports must be in `work/packages/amd64/ours/`; they come
-from the ports VM (`PORTVM_ARCH=amd64 scripts/portvm.sh packages`, see
-`ports/README.md`) and are not signed. `build/packages.sh` gets the rest: it
+Those from our own ports must be in `work/packages/amd64/ours/` (see
+`ports/README.md` for building them) and are not signed. `build/packages.sh` gets the rest: it
 installs the named packages on the builder with a download cache, so that
 `pkg_add` resolves the dependencies and checks OpenBSD's signatures, and
 copies the cache to `work/packages/amd64/deps/`. Run it again after changing
@@ -139,9 +151,11 @@ image, driven by an `autoinstall(8)` response file served over HTTP. Use it
 to tell our bugs from upstream behaviour, and when moving to a new release.
 
 Console logs are in `work/test/install.log`, `work/test/boot.log` and
-`work/test/boot-degraded.log`. To
-watch the consoles live, run `test/watch.sh` in a second terminal (on macOS:
-`open -a Terminal test/watch.sh`).
+`work/test/boot-degraded.log`. To watch the consoles live, run
+`test/watch.sh` in a second terminal.
+
+The tests run on an OmakaseBSD machine like the build, not on a Mac. QEMU
+has no hardware virtualization on OpenBSD, so the test VM is emulated.
 
 `OMAKASE_FIRMWARE=uefi` runs install and boot with UEFI firmware instead of
 BIOS, and `OMAKASE_NET=none` in a VM without network interfaces, which takes
@@ -169,6 +183,12 @@ the disk question). Those need a real machine.
 
 ## Not there yet
 
+- Native builds: `build/image.sh`, `build/packages.sh` and the ports build
+  (`scripts/portvm.sh`) still work through VMs. They are to run directly on
+  an OmakaseBSD machine. `build/packages.sh` cannot simply be run as it is:
+  it removes every installed package first, which is fine on a throwaway
+  builder and not on a machine somebody works on.
+- The tests have not been run with an OmakaseBSD machine as the host.
 - Wifi on real hardware: written, not yet seen working.
 - The timezone: there is deliberately no question. It is UTC unless the
   install is online and OpenBSD's mirror service guesses it; detecting it on

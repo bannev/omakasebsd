@@ -99,7 +99,16 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
 ## Building
 
-The ports are built in an OpenBSD VM, see `scripts/portvm.sh`:
+Ports are built natively on OmakaseBSD machines, no longer in a VM on a
+Mac. The tooling has not caught up: `scripts/portvm.sh` builds them in an
+OpenBSD VM that it installs and starts itself, and there is no script yet
+that builds them directly on the machine. `scripts/portvm-build.sh` is the
+part that runs on OpenBSD, as root. It is written for a throwaway system:
+it expects `ports/` as `/usr/ports/mystuff`, overwrites `/etc/mk.conf`,
+installs the build dependencies as packages and builds under `/home`. Read
+it before running it on a machine you work on.
+
+What `scripts/portvm.sh` does:
 
     scripts/portvm.sh install     # once: unattended OpenBSD install, ~5 minutes
     scripts/portvm.sh start
@@ -107,9 +116,9 @@ The ports are built in an OpenBSD VM, see `scripts/portvm.sh`:
     scripts/portvm.sh ssh tail /home/build.log
     scripts/portvm.sh packages    # copies them to work/packages/<arch>/ours/
 
-The VM runs the host's architecture where the host can virtualize it (arm64
-on an Apple Silicon Mac), because an emulated VM is much slower. Set
-`PORTVM_ARCH=amd64` to get amd64 anyway.
+The VM runs the host's architecture where the host can virtualize it,
+because an emulated VM is much slower. Set `PORTVM_ARCH=amd64` to get amd64
+anyway.
 
 `build` copies `ports/` to `/usr/ports/mystuff` and runs
 `scripts/portvm-build.sh` in the VM. That unpacks and verifies the ports tree

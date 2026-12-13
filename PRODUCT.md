@@ -77,10 +77,11 @@ affection, not hostility: a loving pun on OpenBSD culture (Puffy, man pages,
 
 ## Operating Context
 
-- Build host: OpenBSD/amd64 VM or machine (cannot cross-build from macOS or
-  Linux). Only ramdisk and image are rebuilt.
-- Testing: scripted QEMU installs over serial console; wifi only on real
-  hardware.
+- Build host: OmakaseBSD/amd64 machines, natively; no longer VMs on a Mac
+  (cannot cross-build from macOS or Linux). Only ramdisk and image are
+  rebuilt.
+- Testing: scripted QEMU installs over serial console, run on OmakaseBSD
+  machines; wifi only on real hardware.
 - Signing: image and site set signed with OmakaseBSD's own `signify(1)` keys.
 - Milestones: (1) image boots in QEMU, asks only for a passphrase, produces an
   encrypted bootable system; (2) wifi with bundled firmware on real hardware;
