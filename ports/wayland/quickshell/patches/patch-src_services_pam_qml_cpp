@@ -1,0 +1,19 @@
+--- src/services/pam/qml.cpp.orig
++++ src/services/pam/qml.cpp
+@@ -27,6 +27,7 @@
+ 	QString user;
+ 
+ 	{
++#ifndef __OpenBSD__ // no PAM, so no configuration either
+ 		auto configDirInfo = QFileInfo(this->mConfigDirectory);
+ 		if (!configDirInfo.isDir()) {
+ 			qCritical() << "Cannot start" << this << "because specified config directory"
+@@ -44,6 +45,8 @@
+ 			return;
+ 		}
+ 
++#endif
++
+ 		auto pwuidbufSize = sysconf(_SC_GETPW_R_SIZE_MAX);
+ 		if (pwuidbufSize == -1) pwuidbufSize = 8192;
+ 		char pwuidbuf[pwuidbufSize]; // NOLINT

@@ -6,7 +6,7 @@ GH_PROJECT =	quickshell
 GH_COMMIT =	2b4501a282689792b62e94f3fb30d8f512324fe6
 DISTNAME =	quickshell-0.3.2pl7
 PKGNAME =	quickshell-0.3.2pl7
-REVISION =	0
+REVISION =	1
 
 CATEGORIES =	wayland x11
 
