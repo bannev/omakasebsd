@@ -885,6 +885,9 @@ share/omarchy/config/fcitx5/conf/quickphrase.conf
 share/omarchy/config/fcitx5/conf/wayland.conf
 share/omarchy/config/fcitx5/conf/xcb.conf
 share/omarchy/config/fcitx5/config
+share/omarchy/config/fontconfig/
+share/omarchy/config/fontconfig/conf.d/
+share/omarchy/config/fontconfig/conf.d/50-omarchy.conf
 share/omarchy/config/foot/
 share/omarchy/config/foot/foot.ini
 share/omarchy/config/ghostty/

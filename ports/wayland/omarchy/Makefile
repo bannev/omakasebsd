@@ -6,7 +6,7 @@ GH_PROJECT =	omarchy
 GH_COMMIT =	3f284359768be4dce2bfe0ad23fd92bcfe515d6b
 DISTNAME =	omarchy-4.0.0alpha0
 PKGNAME =	omarchy-4.0.0alpha0
-REVISION =	2
+REVISION =	3
 
 CATEGORIES =	wayland x11
 
@@ -93,6 +93,9 @@ do-install:
 .for f in start-omarchy omarchy-setup-user
 	${SUBST_PROGRAM} ${FILESDIR}/$f ${PREFIX}/bin/$f
 .endfor
+	${INSTALL_DATA_DIR} ${OMARCHY_DIR}/config/fontconfig/conf.d
+	${INSTALL_DATA} ${FILESDIR}/50-omarchy.conf \
+	    ${OMARCHY_DIR}/config/fontconfig/conf.d
 	${SUBST_PROGRAM} ${FILESDIR}/autologin ${PREFIX}/libexec/omarchy/autologin
 
 .include <bsd.port.mk>

@@ -27,6 +27,13 @@ export QT_QUICK_BACKEND=software
 # each.
 ulimit -n "$(ulimit -Hn)"
 
+# The name of Omarchy's font, for users set up before this file came.
+if [ ! -e "$HOME/.config/fontconfig/conf.d/50-omarchy.conf" ]; then
+	mkdir -p "$HOME/.config/fontconfig/conf.d"
+	cp "$OMARCHY_PATH/config/fontconfig/conf.d/50-omarchy.conf" \
+	    "$HOME/.config/fontconfig/conf.d/"
+fi
+
 # First login: Omarchy's configuration and a theme.
 [ -s "$HOME/.local/state/omarchy/current/theme.name" ] || omarchy-setup-user
 
