@@ -1,1 +1,83 @@
 # OmakaseBSD
+
+An opinionated OpenBSD fork with a fully automatic installer, inspired by
+[Omarchy](https://omarchy.org). First target: amd64.
+
+## The idea
+
+OpenBSD's installer is solid but asks many questions, cannot bring up wifi on
+a machine that has no other network (the firmware is not on the install
+media), and treats disk encryption as an opt-in. OmakaseBSD makes the choices
+for you:
+
+- **A few questions up front, then zero-touch.** Wifi and encryption both
+  need a secret, so the installer cannot be literally question-free. It asks:
+  - keyboard layout
+  - wifi network and password (skipped if ethernet has link)
+  - username and one password, reused as the disk passphrase
+  - target disk, only if there is more than one, plus one "this erases the
+    disk" confirmation
+- **Full disk encryption by default** (softraid CRYPTO), not opt-in.
+- **Wifi works out of the box.** Firmware is bundled on the install image,
+  loaded in the installer and installed to the target.
+- **Offline install.** The sets are on the image, so the install itself never
+  needs the network. Wifi credentials are carried into the installed system.
+
+## Approach: a thin fork
+
+We fork the source, but only diverge in the installer, and keep shipping
+OpenBSD's base sets unmodified for now.
+
+- **Pinned upstream.** Each OmakaseBSD release is based on one OpenBSD release
+  (currently 8.0). Our changes are a small patch stack on top of the release
+  source, so moving to the next release is a rebase of that stack.
+- **Changes confined to the installer.** We touch `distrib/miniroot/`
+  (`install.sub`, `dot.profile`) and `distrib/amd64/` (ramdisk contents, image
+  layout), nothing else.
+- **Upstream sets, unmodified.** `base`, `comp`, `x*` and friends are
+  OpenBSD's own. That keeps `pkg_add`, `syspatch` and upstream packages
+  working. We touch the kernel or userland only once there is a concrete
+  reason, because from then on we own security patches and package builds.
+- **Reuse autoinstall.** A small front-end script asks the questions, writes
+  an `autoinstall(8)` response file and hands off to the existing unattended
+  install path, instead of rewriting the install logic.
+
+## Installer changes
+
+1. **Front-end**: asks the questions above, generates `/auto_install.conf`,
+   starts the unattended install.
+2. **Encryption on by default**: the 8.0 installer already supports a
+   passphrase-encrypted root disk in unattended mode (it feeds the passphrase
+   to `bioctl -s`), so the front-end only has to always ask for it.
+3. **Wifi firmware**: firmware files are bundled on the image, copied into the
+   ramdisk's `/etc/firmware` before the interface comes up, and installed to
+   the target. The installer scans, shows a network picker and writes
+   `hostname.if` with `join`.
+4. **Sets on the image**, like upstream's `installXX.img`.
+
+## Build and test
+
+- **Build host**: OpenBSD cannot be cross-built from macOS or Linux, so the
+  ramdisk and image are built on an OpenBSD/amd64 VM or machine. Only the
+  ramdisk and image are rebuilt, not the whole system.
+- **Testing**: scripted QEMU installs over the serial console for regression
+  tests. Wifi cannot be tested in a VM and needs real hardware.
+- **Signing**: the image and the site set are signed with our own
+  `signify(1)` keys.
+
+## Later: the desktop layer
+
+The opinionated Omarchy-style part (packages, configs, desktop) goes into
+`siteXX.tgz` plus an `rc.firsttime` script, separate from the installer work.
+
+## Milestones
+
+1. An image that boots in QEMU, asks only for a passphrase and produces an
+   encrypted, bootable system.
+2. Wifi with bundled firmware, on real hardware.
+3. The front-end with the full question set.
+4. The desktop layer.
+
+## Status
+
+Early setup. Nothing is buildable yet.
