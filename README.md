@@ -1,7 +1,29 @@
 # OmakaseBSD
 
-An opinionated OpenBSD fork with a fully automatic installer, inspired by
-[Omarchy](https://omarchy.org). First target: amd64.
+An opinionated OpenBSD distribution, inspired by
+[Omarchy](https://omarchy.org): OpenBSD served finished. Installed in minutes,
+encrypted by default, a preconfigured desktop, a thinned base, and a system
+built to be a good home for AI coding agents. First target: amd64.
+
+Website: [omakasebsd.org](https://omakasebsd.org) (source in [`web/`](web/)).
+
+## Scope and versions
+
+The whole distribution is the product. The installer is only the first step:
+
+- **0.1, the installer** (in progress): a few questions, then zero-touch;
+  encryption, wifi firmware and offline install by default. Details below.
+- **Next, the desktop layer**: a preconfigured user interface, packages and
+  configs, set up on first boot.
+- **Then, agents and thinning**: first-class support for AI coding harnesses,
+  built on OpenBSD's `pledge(2)`/`unveil(2)` tradition of telling programs no,
+  and a thinner, secure-by-default base with fewer services to keep secure.
+
+## On AI
+
+OmakaseBSD is built with heavy AI assistance, in the open. OpenBSD does not
+accept AI-generated code, and we respect that: our work stays in a thin patch
+stack on top of their release, and nothing is sent upstream.
 
 ## The idea
 
@@ -77,6 +99,21 @@ The opinionated Omarchy-style part (packages, configs, desktop) goes into
 2. Wifi with bundled firmware, on real hardware.
 3. The front-end with the full question set.
 4. The desktop layer.
+
+## Website
+
+`web/` is a static site (HTML, CSS, a little JavaScript, self-hosted font; no
+build step, no third-party requests). Open `web/index.html` directly or serve
+the folder with any static server.
+
+On every push to `main` that touches `web/`, the "Publish website" workflow
+(`.github/workflows/pages.yml`) mirrors `web/` into the public
+`omakasebsd/omakasebsd.github.io` repository, which GitHub Pages serves at
+omakasebsd.org. The domain file (`CNAME`) lives only in the Pages
+repository; the workflow never touches it. It needs the `PAGES_DEPLOY_KEY` secret: an SSH
+deploy key with write access on the Pages repository.
+
+Design context lives in `PRODUCT.md`, `DESIGN.md` and `.impeccable/`.
 
 ## Status
 

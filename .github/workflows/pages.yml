@@ -1,0 +1,49 @@
+# Publishes web/ to the public omakasebsd/omakasebsd.github.io repository,
+# which GitHub Pages serves at https://omakasebsd.org.
+# Requires the PAGES_DEPLOY_KEY secret: the private half of an SSH deploy key
+# that has write access on omakasebsd/omakasebsd.github.io.
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push web/ to the Pages repository
+        env:
+          DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/pages_key
+          chmod 600 ~/.ssh/pages_key
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/pages_key -o IdentitiesOnly=yes"
+
+          git clone --depth 1 git@github.com:omakasebsd/omakasebsd.github.io.git site
+          # Mirror web/, keeping the target's git metadata and its domain
+          # file (CNAME) exactly as they are.
+          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name CNAME -exec rm -rf {} +
+          rsync -a --exclude CNAME web/ site/
+
+          cd site
+          git config user.name "omakasebsd-bot"
+          git config user.email "omakasebsd-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            exit 0
+          fi
+          git commit -m "Publish from omakasebsd/omakasebsd@${GITHUB_SHA::7}"
+          git push origin HEAD:main
