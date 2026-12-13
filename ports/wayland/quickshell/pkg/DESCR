@@ -1,0 +1,6 @@
+Quickshell is a toolkit for building status bars, widgets, lock screens
+and other desktop shell components with QtQuick. A shell is written in
+QML and reloads when its files change. Quickshell supplies the windows
+(layer shell, session lock), the compositor integration (Hyprland, Sway)
+and the services (system tray, notifications, PipeWire, MPRIS, UPower,
+polkit) a shell is built from.

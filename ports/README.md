@@ -16,6 +16,7 @@ built from, and a newer Crush.
 | `wayland/hyprwire` | 0.3.1 | IPC library used by `hyprctl` |
 | `wayland/aquamarine` | 0.16.0 | backend: DRM/KMS, libinput, libseat |
 | `wayland/hyprland` | 0.57.2 | the compositor |
+| `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
@@ -33,6 +34,13 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   because the build VM has no graphics device: QEMU offers none that OpenBSD
   has a DRM driver for. **It has not drawn a frame yet.** That needs a
   machine with an Intel or AMD GPU.
+- `wayland/quickshell` is the commit Omarchy builds, with Omarchy's three
+  patches and two of ours for OpenBSD (no `memfd_create`, no
+  `sys/sysmacros.h`). PAM and greetd support are off: OpenBSD has neither.
+  It builds on arm64, `portcheck` and `port-lib-depends-check` are clean,
+  and it draws a layer-shell panel in a sway session without a GPU
+  (`WLR_BACKENDS=headless WLR_RENDERER=pixman`, `QT_QUICK_BACKEND=software`),
+  which is how the shell can be tested in the build VM.
 - `devel/crush` is OpenBSD's own port (0.96.1 in 8.0) moved to 0.100.0. That
   is the newest release OpenBSD 8.0 can build: 0.101.0 and later, 1.0.0
   included, need Go 1.27.3 or newer and 8.0 has Go 1.27.1. It builds and

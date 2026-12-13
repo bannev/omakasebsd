@@ -1,0 +1,33 @@
+Index: src/core/logging.cpp
+--- src/core/logging.cpp.orig
++++ src/core/logging.cpp
+@@ -32,7 +32,7 @@
+ #include <sys/sendfile.h>
+ #include <sys/types.h>
+ #endif
+-#ifdef __FreeBSD__
++#if defined(__FreeBSD__) || defined(__OpenBSD__)
+ #include <unistd.h>
+ #endif
+ 
+@@ -49,6 +49,20 @@ namespace qs::log {
+ using namespace qt_logging_registry;
+ 
+ QS_LOGGING_CATEGORY(logLogging, "quickshell.logging", QtWarningMsg);
++
++#ifdef __OpenBSD__
++namespace {
++// OpenBSD has no memfd_create: an unlinked shared memory object instead.
++int memfd_create(const char* /*name*/, unsigned int /*flags*/) {
++	char path[] = "/tmp/quickshell.XXXXXXXXXX";
++	auto fd = shm_mkstemp(path);
++	if (fd == -1) return -1;
++	shm_unlink(path);
++	fcntl(fd, F_SETFD, 0);
++	return fd;
++}
++} // namespace
++#endif
+ 
+ namespace {
+ bool copyFileData(int sourceFd, int destFd, qint64 size) {

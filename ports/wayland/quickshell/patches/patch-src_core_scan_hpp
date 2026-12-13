@@ -1,0 +1,20 @@
+Index: src/core/scan.hpp
+--- src/core/scan.hpp.orig
++++ src/core/scan.hpp
+@@ -25,6 +25,7 @@ class QmlScanner { (public)
+ 	QVector<QString> scannedFiles;
+ 	QHash<QString, QByteArray> fileHashes;
+ 	QHash<QString, QString> fileIntercepts;
++	bool omarchyLoadPatch = false;
+ 
+ 	struct ScanError {
+ 		QString file;
+@@ -40,7 +41,7 @@ class QmlScanner { (public)
+ private:
+ 	QDir rootPath;
+ 
+-	bool scanQmlFile(const QString& path, bool& singleton, bool& internal);
++	bool scanQmlFile(const QString& path, bool& singleton, bool& internal, bool isRoot = false);
+ 	bool scanQmlJson(const QString& path);
+ 	[[nodiscard]] static QPair<QString, QString> jsonToQml(const QJsonValue& value, int indent = 0);
+ 

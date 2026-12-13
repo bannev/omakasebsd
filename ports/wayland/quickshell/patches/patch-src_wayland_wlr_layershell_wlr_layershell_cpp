@@ -1,0 +1,27 @@
+Index: src/wayland/wlr_layershell/wlr_layershell.cpp
+--- src/wayland/wlr_layershell/wlr_layershell.cpp.orig
++++ src/wayland/wlr_layershell/wlr_layershell.cpp
+@@ -79,6 +79,7 @@ void WlrLayershell::connectWindow() {
+ 	);
+ 
+ 	this->updateAutoExclusion();
++	this->applyCursorShape();
+ }
+ 
+ ProxiedWindow* WlrLayershell::disownWindow(bool keepItemOwnership) {
+@@ -132,6 +133,15 @@ void WlrLayershell::setScreen(QuickshellScreenInfo* sc
+ }
+ 
+ void WlrLayershell::onStateChanged() { this->schedulePolish(); }
++
++// Qt's wayland backend keeps a window's cursor as the one to send when the pointer enters,
++// so setting it before the window is shown covers the first enter as well.
++void WlrLayershell::applyCursorShape() {
++	if (this->window == nullptr) return;
++
++	if (this->bCursorShape == Qt::ArrowCursor) this->window->unsetCursor();
++	else this->window->setCursor(this->bCursorShape.value());
++}
+ 
+ bool WlrLayershell::aboveWindows() const { return this->layer() > WlrLayer::Bottom; }
+ 
