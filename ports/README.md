@@ -54,30 +54,24 @@ The ports are built in an OpenBSD VM, see `scripts/portvm.sh`:
 
     scripts/portvm.sh install     # once: unattended OpenBSD install, ~5 minutes
     scripts/portvm.sh start
-    scripts/portvm.sh push        # copies ports/ to /usr/ports/mystuff
+    scripts/portvm.sh build       # runs in the background in the VM
+    scripts/portvm.sh ssh tail /home/build.log
+    scripts/portvm.sh packages    # copies them to work/portvm/<arch>/packages/
 
 The VM runs the host's architecture where the host can virtualize it (arm64
-on an Apple Silicon Mac), because an emulated amd64 VM is far too slow to
-compile C++. Set `PORTVM_ARCH=amd64` to force amd64.
+on an Apple Silicon Mac), because an emulated VM is much slower. Set
+`PORTVM_ARCH=amd64` to get amd64 anyway.
 
-In the VM, once: unpack the ports tree of the release into `/usr/ports`
-(`ports.tar.gz` from the mirror, check it with `signify -C -p
-/etc/signify/openbsd-80-base.pub -x SHA256.sig ports.tar.gz`), and put the
-build directories on `/home`, which is the only partition with room:
+`build` copies `ports/` to `/usr/ports/mystuff` and runs
+`scripts/portvm-build.sh` in the VM. That unpacks and verifies the ports tree
+of the release on first use, installs the dependencies as packages, and
+builds our ports in dependency order, which is the order of the table above.
+On arm64 with eight virtualized CPUs the Hyprland build itself takes about
+five minutes.
 
-    # /etc/mk.conf
-    WRKOBJDIR=/home/pobj
-    DISTDIR=/home/distfiles
-    PACKAGE_REPOSITORY=/home/packages
-    MAKE_JOBS=8
+To work on a single port, `scripts/portvm.sh push`, then in the VM:
 
-Then build in dependency order, which is the order of the table above:
-
-    cd /usr/ports/mystuff/wayland/hyprland && make install
-
-`make install` builds and installs the other nine as dependencies. Packages
-end up in `/home/packages/<arch>/all/`. The Hyprland build itself takes about
-five minutes with eight jobs.
+    cd /usr/ports/mystuff/wayland/hyprland && make reinstall
 
 After changing a port in the VM, `scripts/portvm.sh pull` copies
 `/usr/ports/mystuff` back into `ports/`.

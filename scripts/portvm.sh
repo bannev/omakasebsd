@@ -3,7 +3,8 @@
 # An OpenBSD VM for building and testing ports (the Hyprland port lives in
 # ports/).
 #
-# usage: portvm.sh [install | start | stop | ssh [command ...] | push | pull]
+# usage: portvm.sh [install | start | stop | ssh [command ...] | push | pull |
+#                   build | packages]
 #
 #   install  Download the install image and do an unattended install.
 #   start    Boot the VM in the background. Console log: work/portvm/console.log
@@ -11,6 +12,9 @@
 #   ssh      Log in as root, or run a command.
 #   push     Copy ports/ into the VM as /usr/ports/mystuff.
 #   pull     Copy /usr/ports/mystuff from the VM back into ports/.
+#   build    push, then prepare the VM and build all ports in the background.
+#            Progress: portvm.sh ssh tail /home/build.log
+#   packages Copy the built packages to work/portvm/<arch>/packages/.
 #
 # The VM runs the host's architecture where the host can virtualize it
 # (arm64 on an Apple Silicon Mac), because an emulated amd64 VM is far too
@@ -93,8 +97,10 @@ fetch_image() {
 	command -v signify >/dev/null 2>&1 || die "signify not found"
 	_url=$OPENBSD_MIRROR/$OPENBSD_VERSION/$ARCH
 	[ -f "$V/SHA256.sig" ] || curl -fsSL -o "$V/SHA256.sig" "$_url/SHA256.sig"
+	_progress=-sS
+	[ -t 2 ] && _progress=--progress-bar
 	[ -f "$IMAGE" ] ||
-		curl -fL --progress-bar -o "$IMAGE" "$_url/install$OSREV.img"
+		curl -fL $_progress -o "$IMAGE" "$_url/install$OSREV.img"
 	(cd "$V" && signify -C -q -p "$PUBKEY" -x SHA256.sig "install$OSREV.img") ||
 		die "bad signature on $IMAGE"
 }
@@ -175,8 +181,10 @@ stop() {
 	rm -f "$PIDFILE"
 }
 
-rsh() {
-	echo "ssh -q -i $KEY -p $SSH_PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=$V/known_hosts"
+push() {
+	vm_ssh 'mkdir -p /usr/ports/mystuff'
+	(cd "$ROOT/ports" && COPYFILE_DISABLE=1 tar cf - --exclude README.md .) |
+		vm_ssh 'cd /usr/ports/mystuff && tar xf -'
 }
 
 case ${1-} in
@@ -184,11 +192,17 @@ install)	install;;
 start)		start;;
 stop)		stop;;
 ssh)		shift; vm_ssh "$@";;
-push)		vm_ssh 'mkdir -p /usr/ports/mystuff'
-		(cd "$ROOT/ports" && tar cf - .) |
-			vm_ssh 'cd /usr/ports/mystuff && tar xf -';;
+push)		push;;
+build)		push
+		vm_ssh 'cat >/home/portvm-build.sh' <"$ROOT/scripts/portvm-build.sh"
+		vm_ssh 'nohup sh /home/portvm-build.sh >/home/build.log 2>&1 &';;
+packages)	mkdir -p "$V/packages"
+		vm_ssh 'cd /home/packages/$(machine -a)/all && tar cf - \
+		    $(ls | grep -E "^(hypr|aquamarine|glaze)")' |
+			(cd "$V/packages" && tar xf -)
+		ls -l "$V/packages";;
 pull)		vm_ssh 'cd /usr/ports/mystuff && tar cf - \
 		    $(find . -type f ! -path "*/CVS/*" | grep -v "/pkg/PLIST.orig")' |
 			(cd "$ROOT/ports" && tar xf -);;
-*)		die "usage: portvm.sh [install | start | stop | ssh [command ...] | push | pull]";;
+*)		die "usage: portvm.sh [install | start | stop | ssh [command ...] | push | pull | build | packages]";;
 esac
