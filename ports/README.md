@@ -61,7 +61,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 - The ten Hyprland ports also build on amd64 (in an emulated VM, so they
   have not been run there). Quickshell, Omarchy and Crush are not built on
   amd64 yet.
-- The built packages are in `packages/`, see `packages/README.md`.
+- `scripts/pkg-publish.sh` publishes the built packages to the public
+  package repository, https://pkg.omakasebsd.org/. They are not signed yet.
 
 ## Known gaps
 
@@ -85,7 +86,7 @@ The ports are built in an OpenBSD VM, see `scripts/portvm.sh`:
     scripts/portvm.sh start
     scripts/portvm.sh build       # runs in the background in the VM
     scripts/portvm.sh ssh tail /home/build.log
-    scripts/portvm.sh packages    # copies them to packages/<release>/<arch>/
+    scripts/portvm.sh packages    # copies them to work/packages/<arch>/ours/
 
 The VM runs the host's architecture where the host can virtualize it (arm64
 on an Apple Silicon Mac), because an emulated VM is much slower. Set

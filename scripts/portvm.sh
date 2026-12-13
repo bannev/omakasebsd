@@ -196,17 +196,14 @@ push)		push;;
 build)		push
 		vm_ssh 'cat >/home/portvm-build.sh' <"$ROOT/scripts/portvm-build.sh"
 		vm_ssh 'nohup sh /home/portvm-build.sh >/home/build.log 2>&1 &';;
-packages)	# Our packages, into the package repository of this checkout.
-		P="$ROOT/packages/$OPENBSD_VERSION/$(vm_ssh machine -a)"
+packages)	# Our packages, to where build/packages.sh and
+		# scripts/pkg-publish.sh look for them.
+		P="$ROOT/work/packages/$(vm_ssh machine -a)/ours"
 		mkdir -p "$P"
 		vm_ssh 'cd /home/packages/$(machine -a)/all && tar chf - \
 		    $(ls | grep -E "^(hypr|aquamarine|glaze|crush|quickshell|omarchy-[0-9])")' |
 			(cd "$P" && tar xf -)
-		(cd "$P" && LC_ALL=C ls -l -- *.tgz |
-		    awk '{ $3 = "root"; $4 = "wheel"; print }' >index.txt &&
-		    shasum -a 256 -- *.tgz |
-		    awk '{ print "SHA256 (" $2 ") = " $1 }' >SHA256)
-		cat "$P/index.txt";;
+		ls -l "$P";;
 pull)		vm_ssh 'cd /usr/ports/mystuff && tar cf - \
 		    $(find . -type f ! -path "*/CVS/*" | grep -v "/pkg/PLIST.orig")' |
 			(cd "$ROOT/ports" && tar xf -);;
