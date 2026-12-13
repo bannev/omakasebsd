@@ -78,7 +78,9 @@ file and the OpenBSD install image attached as disks and runs
   those to install (`install`) and `build/pkg-setup.sh` as `setup`. At the
   end of the install the installer mounts the media in the new system, runs
   `pkg_add` there for the packages on the list, and then runs `setup` with
-  the login name of the user;
+  the login name of the user. `setup` also installs the public key of our package
+  repository, which is in that directory too, and puts the repository in
+  front of OpenBSD's in `PKG_PATH`, so `pkg_add -u` updates our packages;
 - a second filesystem (partition `b`) with that firmware unpacked, plus the
   base system's. The front-end mounts it on `/etc/firmware` so that the
   ramdisk kernel can start wifi adapters.

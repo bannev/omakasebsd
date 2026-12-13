@@ -45,6 +45,7 @@ mkdir -p "$STAGE/firmware" "$STAGE/packages"
 cp "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz "$STAGE/packages"
 echo "$BUNDLED_PACKAGES" >"$STAGE/packages/install"
 cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
+cp "$ROOT/signify/omakasebsd-$OSREV-pkg.pub" "$STAGE/packages"
 # shellcheck disable=SC2086
 cp $_fw "$STAGE/firmware"
 cp "$PINNED/$OPENBSD_ARCH/SHA256.sig" "$ROOT/build/mkimage.sh" "$STAGE"

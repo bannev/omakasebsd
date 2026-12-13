@@ -17,7 +17,33 @@
 
 set -u
 
+# Our package repository, in front of OpenBSD's, so that "pkg_add -u"
+# updates the packages of our own ports too. They are signed with the key
+# that the image carries next to this script. pkg_add(1) only takes the
+# path from the environment, hence /etc/profile, which root's login shell
+# reads. http, because the repository has no certificate yet; the
+# signatures are what is checked.
+DIR=$(dirname "$0")
+for _key in "$DIR"/omakasebsd-*-pkg.pub; do
+	[ -f "$_key" ] && install -m 644 -o root -g wheel "$_key" /etc/signify/
+done
+cat >>/etc/profile <<'__EOT'
+
+# Packages: OmakaseBSD's repository, then OpenBSD's.
+if [ -r /etc/installurl ]; then
+	PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:$(cat /etc/installurl)/%v/packages/%a/
+	export PKG_PATH
+fi
+__EOT
+
 USER=${1-}
+
+# doas(1) for the members of wheel, which the user is. It asks for the
+# password once per session and passes PKG_PATH on, for "doas pkg_add -u".
+if [ ! -e /etc/doas.conf ]; then
+	echo 'permit persist setenv { PKG_PATH } :wheel' >/etc/doas.conf
+	chmod 600 /etc/doas.conf
+fi
 AUTOLOGIN=/usr/local/libexec/omarchy/autologin
 
 rcctl enable seatd
