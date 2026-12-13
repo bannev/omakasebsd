@@ -55,7 +55,7 @@ index d8a9cdc..38c3c81 100644
  		[uU]*)	/upgrade && break;;
 diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
 new file mode 100644
-index 0000000..51ccb3a
+index 0000000..6a19258
 --- /dev/null
 +++ b/distrib/miniroot/omakase.sh
 @@ -0,0 +1,477 @@
@@ -298,8 +298,8 @@ index 0000000..51ccb3a
 +		eap)	echo "Networks with an enterprise login are not supported."
 +			continue
 +			;;
-+		wpa)	ask_secret "Password for '$_nwid'? (will not echo)"
-+			_key=$resp
++		wpa)	IFS= read -r _key?"Password for '$_nwid'? (will echo) " ||
++				exit 1
 +			if ((${#_key} < 8 || ${#_key} > 63)); then
 +				echo "A wifi password has 8 to 63 characters."
 +				continue
@@ -316,8 +316,8 @@ index 0000000..51ccb3a
 +
 +		# The scan may not have shown that the network is protected.
 +		if [[ -z $_key ]]; then
-+			ask_secret "Password for '$_nwid', if it has one? (will not echo)"
-+			_key=$resp
++			IFS= read -r _key?"Password for '$_nwid', if it has one? (will echo) " ||
++				exit 1
 +			if ((${#_key} >= 8 && ${#_key} <= 63)); then
 +				echo -n "Connecting to '$_nwid'..."
 +				if wifi_connect $_if "$_nwid" "$_key"; then

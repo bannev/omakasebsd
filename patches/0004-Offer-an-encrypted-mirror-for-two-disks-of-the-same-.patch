@@ -14,7 +14,7 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
  1 file changed, 40 insertions(+), 8 deletions(-)
 
 diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
-index 51ccb3a..c0c4dcf 100644
+index 6a19258..bc135bd 100644
 --- a/distrib/miniroot/omakase.sh
 +++ b/distrib/miniroot/omakase.sh
 @@ -6,7 +6,7 @@
