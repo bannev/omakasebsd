@@ -21,7 +21,7 @@
 #   OMAKASE_IMAGE      image for 'install' (default: the one build/image.sh
 #                      makes)
 #   OMAKASE_HTTP_PORT  host port serving the response file for 'upstream'
-#                      (default: 8807)
+#                      (default: see scripts/lib.sh)
 #   OMAKASE_NET        'user' (default) for a wired network card with link, or
 #                      'none' for a VM without network interfaces
 #   OMAKASE_FIRMWARE   'bios' (default) or 'uefi'; use the same value for
@@ -39,7 +39,7 @@ DISK=$T/disk.qcow2
 DISK2=$T/disk2.qcow2
 DISKS=$DISK
 IMAGE=${OMAKASE_IMAGE:-$WORK/out/omakasebsd$OSREV.img}
-PORT=${OMAKASE_HTTP_PORT:-8807}
+PORT=$OMAKASE_HTTP_PORT
 FIRMWARE=${OMAKASE_FIRMWARE:-bios}
 case ${OMAKASE_NET:-user} in
 user)	NET='-netdev user,id=net0 -device virtio-net-pci,netdev=net0';;

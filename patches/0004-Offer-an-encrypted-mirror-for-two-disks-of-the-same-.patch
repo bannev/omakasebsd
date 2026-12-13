@@ -14,11 +14,11 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
  1 file changed, 40 insertions(+), 8 deletions(-)
 
 diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
-index f0923c4..61ca9e1 100644
+index 51ccb3a..c0c4dcf 100644
 --- a/distrib/miniroot/omakase.sh
 +++ b/distrib/miniroot/omakase.sh
-@@ -5,7 +5,7 @@
- # Ask the few questions that cannot be decided for the user, write the
+@@ -6,7 +6,7 @@
+ # wifi network, login name, password, target disk), write the
  # answers to an autoinstall(8) response file and hand over to the unattended
  # installer, which installs from the sets on the install media onto an
 -# encrypted root disk and reboots.
@@ -26,7 +26,7 @@ index f0923c4..61ca9e1 100644
  
  VNAME=$(sysctl -n kern.osrelease)
  VERSION="${VNAME%.*}${VNAME#*.}"
-@@ -58,6 +58,13 @@ disk_info() {
+@@ -59,6 +59,13 @@ disk_info() {
  	echo "${_i:-unknown}${_s:+, $_s}"
  }
  
@@ -40,7 +40,7 @@ index f0923c4..61ca9e1 100644
  # Find the disk with the install sets and store its name in $MEDIA.
  find_media() {
  	local _d
-@@ -358,9 +365,11 @@ __EOT
+@@ -381,9 +388,11 @@ __EOT
  }
  
  # Pick the disk to install to and store its name in $ROOTDISK. Ask if there
@@ -54,7 +54,7 @@ index f0923c4..61ca9e1 100644
  
  	for _d in $(get_disks); do
  		[[ $_d == "$MEDIA" ]] || _disks="$_disks $_d"
-@@ -371,22 +380,43 @@ ask_disk() {
+@@ -394,22 +403,43 @@ ask_disk() {
  		return 1
  	fi
  
@@ -101,7 +101,7 @@ index f0923c4..61ca9e1 100644
  	[[ $resp == yes ]]
  }
  
-@@ -396,7 +426,7 @@ write_respfile() {
+@@ -419,7 +449,7 @@ write_respfile() {
  	local _pt=whole
  
  	# Use GPT if the machine was booted via UEFI. The question is asked
@@ -110,7 +110,7 @@ index f0923c4..61ca9e1 100644
  	dmesg | grep -q '^efi0 at bios0' && _pt=gpt
  
  	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
-@@ -408,7 +438,9 @@ Setup a user = $USERNAME
+@@ -431,7 +461,9 @@ Setup a user = $USERNAME
  Password for user $USERNAME = $PASSWORD
  Which disk is the root disk = $ROOTDISK
  Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase

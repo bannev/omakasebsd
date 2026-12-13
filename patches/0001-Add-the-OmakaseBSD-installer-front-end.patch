@@ -1,18 +1,19 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Frank Braun <me@frankbraun.org>
-Date: Sun, 13 Dec 2026 17:27:49 +0100
+Date: Sun, 13 Dec 2026 20:25:11 +0100
 Subject: [PATCH] Add the OmakaseBSD installer front-end
 
-omakase asks for the keyboard layout, a login name, one password and the
-target disk, writes an autoinstall(8) response file and hands over to the
-unattended installer. The password is used for the user, for root and as
-the passphrase of the encrypted root disk. It is the default choice at
-the installer prompt; the OpenBSD choices stay available.
+omakase asks for the keyboard layout, the wifi network if there is no
+wired link, a login name, one password and the target disk, writes an
+autoinstall(8) response file and hands over to the unattended installer.
+The password is used for the user, for root and as the passphrase of the
+encrypted root disk. It is the default choice at the installer prompt;
+the OpenBSD choices stay available.
 ---
  distrib/amd64/ramdisk_cd/list |   2 +
  distrib/miniroot/dot.profile  |   6 +-
- distrib/miniroot/omakase.sh   | 454 ++++++++++++++++++++++++++++++++++
- 3 files changed, 460 insertions(+), 2 deletions(-)
+ distrib/miniroot/omakase.sh   | 477 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 483 insertions(+), 2 deletions(-)
  create mode 100644 distrib/miniroot/omakase.sh
 
 diff --git a/distrib/amd64/ramdisk_cd/list b/distrib/amd64/ramdisk_cd/list
@@ -54,15 +55,16 @@ index d8a9cdc..38c3c81 100644
  		[uU]*)	/upgrade && break;;
 diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
 new file mode 100644
-index 0000000..f0923c4
+index 0000000..51ccb3a
 --- /dev/null
 +++ b/distrib/miniroot/omakase.sh
-@@ -0,0 +1,454 @@
+@@ -0,0 +1,477 @@
 +#!/bin/ksh
 +#
 +# OmakaseBSD installer front-end.
 +#
-+# Ask the few questions that cannot be decided for the user, write the
++# Ask the few questions that cannot be decided for the user (keyboard layout,
++# wifi network, login name, password, target disk), write the
 +# answers to an autoinstall(8) response file and hand over to the unattended
 +# installer, which installs from the sets on the install media onto an
 +# encrypted root disk and reboots.
@@ -182,7 +184,7 @@ index 0000000..f0923c4
 +}
 +
 +# Scan for networks on 802.11 interface $1 and store the names and the
-+# security ('open', 'wep' or 'wpa') of the visible ones, strongest first and
++# security ('open', 'wep', 'wpa' or 'eap') of the visible ones, strongest first and
 +# without duplicates, in the arrays WLAN_NWID and WLAN_SEC.
 +wifi_scan() {
 +	local _l _nwid _sec _i _n=0
@@ -203,7 +205,8 @@ index 0000000..f0923c4
 +			((_i++))
 +		done
 +		_sec=open
-+		case ${_l##* } in
++		case ${_l##* bssid } in
++		*802.1x*)	_sec=eap;;
 +		*wpa*)		_sec=wpa;;
 +		*privacy*)	_sec=wep;;
 +		esac
@@ -252,6 +255,8 @@ index 0000000..f0923c4
 +			_sec=
 +			[[ ${WLAN_SEC[_i]} == open ]] && _sec=' (open)'
 +			[[ ${WLAN_SEC[_i]} == wep ]] && _sec=' (WEP, not supported)'
++			[[ ${WLAN_SEC[_i]} == eap ]] &&
++				_sec=' (enterprise login, not supported)'
 +			print -r -- "    $((_i + 1)): ${WLAN_NWID[_i]}$_sec"
 +			((_i++))
 +		done
@@ -290,6 +295,9 @@ index 0000000..f0923c4
 +		wep)	echo "WEP networks are not supported."
 +			continue
 +			;;
++		eap)	echo "Networks with an enterprise login are not supported."
++			continue
++			;;
 +		wpa)	ask_secret "Password for '$_nwid'? (will not echo)"
 +			_key=$resp
 +			if ((${#_key} < 8 || ${#_key} > 63)); then
@@ -305,6 +313,22 @@ index 0000000..f0923c4
 +			break
 +		fi
 +		echo " failed."
++
++		# The scan may not have shown that the network is protected.
++		if [[ -z $_key ]]; then
++			ask_secret "Password for '$_nwid', if it has one? (will not echo)"
++			_key=$resp
++			if ((${#_key} >= 8 && ${#_key} <= 63)); then
++				echo -n "Connecting to '$_nwid'..."
++				if wifi_connect $_if "$_nwid" "$_key"; then
++					echo " connected."
++					break
++				fi
++				echo " failed."
++			else
++				_key=
++			fi
++		fi
 +		ask "Try again? (yes, or 'keep' to use these settings anyway)" yes
 +		[[ $resp == keep ]] && break
 +	done

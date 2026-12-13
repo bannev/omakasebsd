@@ -15,8 +15,9 @@
 #   ssh     Run a command on the builder, or open a shell.
 #
 # Environment:
-#   OMAKASE_SSH_PORT   host port forwarded to the builder's sshd (default 2222)
-#   OMAKASE_HTTP_PORT  host port serving the response file (default 8807)
+#   OMAKASE_SSH_PORT   host port forwarded to the builder's sshd
+#   OMAKASE_HTTP_PORT  host port serving the response file
+#                      (defaults: see scripts/lib.sh)
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/scripts/lib.sh"
@@ -26,8 +27,8 @@ B=$WORK/builder
 DISK=$B/disk.qcow2
 KEY=$B/id_ed25519
 PIDFILE=$B/qemu.pid
-SSH_PORT=${OMAKASE_SSH_PORT:-2222}
-HTTP_PORT=${OMAKASE_HTTP_PORT:-8807}
+SSH_PORT=$OMAKASE_SSH_PORT
+HTTP_PORT=$OMAKASE_HTTP_PORT
 
 SSH_OPTS="-i $KEY -p $SSH_PORT -o UserKnownHostsFile=$B/known_hosts
     -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes

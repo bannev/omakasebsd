@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Sun, 13 Dec 2026 20:25:11 +0100
+Subject: [PATCH] Use UTC in unattended installs without a timezone hint
+
+The timezone default comes from the mirror's geolocation answer. Without
+it, e.g. when installing offline, the default is the timezone the base
+set ships with, or there is none and the unattended install aborts.
+---
+ distrib/miniroot/install.sub | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index f0f0707..549b2db 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -2372,6 +2372,13 @@ set_timezone() {
+ 	# early question, give up, and ask after the sets are installed.
+ 	[[ $_zonefile == /var/tzlist && -z $TZ ]] && return
+ 
++	# An unattended install without a hint from the mirror, e.g. when
++	# installing offline, would use the timezone the base set happens to
++	# ship with, or abort for want of an answer. Use UTC instead.
++	if $AI && [[ $MODE == install ]] && ! isin "$CGI_TZ" $(<$_zonefile); then
++		TZ=UTC
++	fi
++
+ 	while :; do
+ 		ask "What timezone are you in? ('?' for list)" "$TZ"
+ 		_zonepath=${resp%%*(/)}

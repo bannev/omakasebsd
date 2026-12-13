@@ -90,9 +90,10 @@ builder by hand. Always shut the builder down with `stop`: it waits for the
 kernel relink that every OpenBSD boot does, and powering off in the middle
 of that can leave the builder unbootable.
 
-The builder's SSH port (2222) and the test's HTTP port (8807) are fixed
-defaults. Two checkouts building or testing at the same time on one machine
-collide; set `OMAKASE_SSH_PORT` and `OMAKASE_HTTP_PORT` to tell them apart.
+The host ports for the builder's SSH and for the test's HTTP server are
+derived from the path of the checkout, so several checkouts can build and
+test on one machine at once. `OMAKASE_SSH_PORT` and `OMAKASE_HTTP_PORT`
+override them.
 
 ## Testing
 
@@ -149,6 +150,7 @@ the disk question). Those need a real machine.
 ## Not there yet
 
 - Wifi on real hardware: written, not yet seen working.
-- A timezone question: an offline install ends up with the base system's
-  default, Canada/Mountain.
+- The timezone: there is deliberately no question. It is UTC unless the
+  install is online and OpenBSD's mirror service guesses it; detecting it on
+  the installed system is future work.
 - Signing the image with our own key.

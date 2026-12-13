@@ -10,6 +10,13 @@ DL=$WORK/dl/$OPENBSD_VERSION
 PINNED=$ROOT/upstream/$OPENBSD_VERSION
 SRC=$WORK/src
 
+# Host ports for the builder's sshd and for serving response files. The
+# defaults are derived from the path of the checkout, so that several
+# checkouts (e.g. git worktrees) can build and test on one machine at once.
+_h=$(printf %s "$ROOT" | cksum | cut -d' ' -f1)
+: "${OMAKASE_SSH_PORT:=$((2200 + _h % 500))}"
+: "${OMAKASE_HTTP_PORT:=$((8800 + _h % 500))}"
+
 die() {
 	echo "${0##*/}: $*" >&2
 	exit 1

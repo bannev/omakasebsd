@@ -14,10 +14,10 @@ Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
  1 file changed, 21 insertions(+), 5 deletions(-)
 
 diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
-index 1c31ca7..ba28749 100644
+index 549b2db..85811f2 100644
 --- a/distrib/miniroot/install.sub
 +++ b/distrib/miniroot/install.sub
-@@ -3123,7 +3123,7 @@ pick_keydisk() {
+@@ -3126,7 +3126,7 @@ pick_keydisk() {
  }
  
  encrypt_root() {
@@ -26,7 +26,7 @@ index 1c31ca7..ba28749 100644
  
  	[[ $MDBOOTSR == y ]] || return
  
-@@ -3154,13 +3154,29 @@ encrypt_root() {
+@@ -3157,13 +3157,29 @@ encrypt_root() {
  		esac
  	done
  
