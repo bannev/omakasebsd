@@ -7,6 +7,7 @@
     patches/          our changes to the OpenBSD source, one file per commit
     scripts/          host-side tooling (runs on macOS, Linux, OpenBSD)
     build/            builds the install image, with the help of an OpenBSD VM
+    ports/            OpenBSD ports we add (Hyprland), see ports/README.md
     test/             QEMU install and boot test
     work/             downloads, unpacked source, VM disks, logs (not tracked)
 
