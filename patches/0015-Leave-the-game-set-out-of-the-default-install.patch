@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 13:05:33 +0100
+Subject: [PATCH] Leave the game set out of the default install
+
+The front-end now deselects game80.tgz in the response file, for a
+desktop and a server alike. Nobody installing OmakaseBSD asked for the
+BSD games, and leaving them out saves a step of the install. The set
+stays on the image, so an interactive OpenBSD install can still pick it.
+---
+ distrib/miniroot/omakase.sh | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 2b5e294..0f03de3 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -840,15 +840,15 @@ __EOT
+ # Write the response file for the unattended installer.
+ # Questions that are not listed get the default answer.
+ write_respfile() {
+-	local _pt=whole _sshd=no _server= _crypt _net="
++	local _pt=whole _sshd=no _sets='-game*' _server= _crypt _net="
+ Default IPv4 route = none"
+ 
+ 	# A server goes without the X Window System sets. The installer then
+ 	# installs the server packages; see install.sub.
+ 	if [[ $PROFILE == server ]]; then
+ 		_sshd=yes
++		_sets="$_sets -x*"
+ 		_server="
+-Set name(s) = -x* done
+ Do you expect to run the X Window System = no"
+ 	fi
+ 
+@@ -915,7 +915,8 @@ or (E)dit = $_pt
+ Location of sets = disk
+ Is the disk partition already mounted = no
+ Which disk contains the install media = $MEDIA
+-Which $MEDIA partition has the install sets = a$_server${KBD:+
++Which $MEDIA partition has the install sets = a
++Set name(s) = $_sets done$_server${KBD:+
+ Choose your keyboard layout = $KBD}" >$RESPFILE)
+ }
+ 

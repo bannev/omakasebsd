@@ -111,7 +111,8 @@ OpenBSD's base sets unmodified for now.
    ramdisk's `/etc/firmware` before the interface comes up, and installed to
    the target. The installer scans, shows a network picker and writes
    `hostname.if` with `join`.
-4. **Sets on the image**, like upstream's `installXX.img`.
+4. **Sets on the image**, like upstream's `installXX.img`. The front-end
+   leaves out the `game` set.
 5. **Packages on the image**: Hyprland, Crush, Kitty, Firefox (with
    uBlock Origin) and Flare (a Signal client) with everything they depend
    on are bundled as package files, and a small patch has the
