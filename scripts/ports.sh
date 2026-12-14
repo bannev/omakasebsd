@@ -42,7 +42,8 @@ LOGS=$WORK/ports-log
 PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprlang wayland/hyprland-protocols wayland/hyprcursor
     wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland
-    wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox"
+    wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
+    net/zakura"
 
 # Packages the ports above need to build or to run. What is missing here is
 # built from the ports tree instead, which works but takes longer. unzip--
@@ -55,7 +56,7 @@ DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
-    qt6-qtwayland vulkan-headers firefox"
+    qt6-qtwayland vulkan-headers firefox rust bzip2"
 
 step() {
 	echo "=== $(date +%H:%M:%S) $*"

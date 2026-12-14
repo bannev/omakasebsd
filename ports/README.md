@@ -2,7 +2,8 @@
 
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
-built from, a newer Crush, and our defaults for Firefox.
+built from, a newer Crush, our defaults for Firefox and the Zakura Zcash
+node.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -20,6 +21,7 @@ built from, a newer Crush, and our defaults for Firefox.
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
 | `devel/crush` | 0.100.0 | coding agent for the terminal |
 | `www/omakasebsd-firefox` | 1.0 | Firefox defaults: uBlock Origin 1.77.4, default preferences |
+| `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
 
 Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
 
@@ -113,6 +115,15 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   hand: check it with `make update-plist` on the first build. To move to a
   newer uBlock Origin, change `UBO_V` and `UBO_FILE` (the number in the
   file's download URL on addons.mozilla.org) and run `make makesum`.
+- `net/zakura` is Zakura, a Zcash full node forked from Zebra, built
+  from its crate on crates.io with the Rust of OpenBSD 8.0 (1.98.1; it
+  needs 1.97). It has not been built yet. `crates.inc` and `distinfo` were
+  generated from the crate's `Cargo.lock` on a Mac, with every crate
+  checked against the lock file's checksum; on the first build,
+  `make modcargo-gen-crates-licenses` and `make makesum` should leave them
+  unchanged. RocksDB, lz4, snappy and libsecp256k1 are built from the
+  sources in their crates, bzip2 and zlib come from the system. The
+  package has only the binary, no rc.d(8) script yet.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   machine it runs on, an OmakaseBSD machine, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the

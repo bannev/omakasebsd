@@ -1,0 +1,7 @@
+Zakura is an independent, consensus-compatible implementation of a
+Zcash full node, written in Rust and forked from Zebra. It syncs and
+verifies the Zcash block chain, can prune old blocks, and offers a
+JSON-RPC interface, including a mode compatible with zcashd's.
+
+Run "zakurad generate" for a configuration file and "zakurad start" to
+run the node.
