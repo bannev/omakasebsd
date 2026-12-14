@@ -95,7 +95,9 @@ expect {
 	"DNS servers?"		{ send "[net 4]\r"; exp_continue }
 	"does not answer. Use these settings anyway?"
 				{ send "yes\r"; exp_continue }
-	"is not a"		{ fail "a network answer was refused" }
+	# Only a whole line: the console can deliver "is not a" before the
+	# rest of "is not a usable hostname", which is expected above.
+	-re {is not a[^\r\n]*[\r\n]}	{ fail "a network answer was refused" }
 	"Your login name?"	{ send "$user\r" }
 	timeout		{ fail "no login name prompt" }
 	eof		{ fail "QEMU exited before the login name prompt" }
