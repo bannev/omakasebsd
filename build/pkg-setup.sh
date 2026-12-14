@@ -26,25 +26,28 @@
 
 set -u
 
-# Our package repository, in front of OpenBSD's, so that "pkg_add -u"
-# updates the packages of our own ports too. They are signed with the key
-# that the image carries next to this script. pkg_add(1) only takes the
-# path from the environment, hence /etc/profile, which root's login shell
-# reads. http, because the repository has no certificate yet; the
-# signatures are what is checked. OpenBSD's part is "installpath", the
-# mirror in /etc/installurl: on a release, pkg_add(1) looks for it in
-# packages-stable/ before packages/, and packages-stable/ is where
-# OpenBSD puts the packages it fixes after the release. Spelling the
-# mirror out with %v would leave that out.
+# Our package repository, in front of OpenBSD's, so that pkg_add(1) finds
+# the packages of our own ports and prefers them: it takes a package from
+# the first repository in the path that has it. They are signed with the
+# key that the image carries next to this script. pkg_add(1) only takes
+# the path from the environment, hence /etc/profile, which login shells
+# read (root's, and the desktop's, which autologin starts with su -l),
+# and doas.conf below. http, because the repository has no certificate
+# yet; the signatures are what is checked. OpenBSD's part is
+# "installpath", the mirror in /etc/installurl: on a release, pkg_add(1)
+# looks for it in packages-stable/ before packages/, and packages-stable/
+# is where OpenBSD puts the packages it fixes after the release. Spelling
+# the mirror out with %v would leave that out.
+PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:installpath
 DIR=$(dirname "$0")
 for _key in "$DIR"/omakasebsd-*-pkg.pub; do
 	[ -f "$_key" ] && install -m 644 -o root -g wheel "$_key" /etc/signify/
 done
-cat >>/etc/profile <<'__EOT'
+cat >>/etc/profile <<__EOT
 
 # Packages: OmakaseBSD's repository, then OpenBSD's.
 if [ -r /etc/installurl ]; then
-	PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:installpath
+	PKG_PATH=$PKG_PATH
 	export PKG_PATH
 fi
 __EOT
@@ -53,9 +56,10 @@ USER=${1-}
 KIND=${2:-desktop}
 
 # doas(1) for the members of wheel, which the user is. It asks for the
-# password once per session and passes PKG_PATH on, for "doas pkg_add -u".
+# password once per session and sets PKG_PATH itself, so that "doas
+# pkg_add" finds our packages whatever environment it is called from.
 if [ ! -e /etc/doas.conf ]; then
-	echo 'permit persist setenv { PKG_PATH } :wheel' >/etc/doas.conf
+	echo "permit persist setenv { PKG_PATH=$PKG_PATH } :wheel" >/etc/doas.conf
 	chmod 600 /etc/doas.conf
 fi
 

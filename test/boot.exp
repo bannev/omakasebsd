@@ -107,6 +107,21 @@ if {[info exists env(OMAKASE_TEST_PACKAGES)]} {
 		expect -re "# $"
 	}
 
+	# packages/setup put our package repository first in PKG_PATH, for
+	# login shells (this one) and for doas(1).
+	send "echo \$PKG_PATH | grep -c '^http://pkg.omakasebsd.org/%v/packages/%a/:installpath\$'\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "PKG_PATH is not our repository, then OpenBSD's" }
+	}
+	expect -re "# $"
+	send "grep -c 'setenv { PKG_PATH=http://pkg.omakasebsd.org/%v/packages/%a/:installpath }' /etc/doas.conf\r"
+	expect {
+		-re "\n1\r"	{}
+		timeout		{ fail "doas.conf does not set PKG_PATH" }
+	}
+	expect -re "# $"
+
 	# packages/setup raised the data size limit of the class staff for
 	# Firefox, on a desktop.
 	if {![info exists env(OMAKASE_TEST_SERVER)]} {
