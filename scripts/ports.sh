@@ -56,7 +56,7 @@ DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
-    qt6-qtwayland vulkan-headers firefox rust bzip2"
+    qt6-qtwayland vulkan-headers firefox rust"
 
 step() {
 	echo "=== $(date +%H:%M:%S) $*"
@@ -72,6 +72,22 @@ tree() {
 	tar -xzf "$DL/ports.tar.gz" -C "$PORTSDIR.tmp"
 	mv "$PORTSDIR.tmp/ports" "$PORTSDIR"
 	rmdir "$PORTSDIR.tmp"
+}
+
+# Add the users and groups of our ports (ports/user.list) to the tree's
+# list, which pkg_create(1) checks them against. An ID that the tree
+# already gives to someone else is an error.
+users() {
+	_list=$PORTSDIR/infrastructure/db/user.list
+	while read -r _id _rest; do
+		case $_id in ''|'#'*) continue;; esac
+		_have=$(grep "^$_id[[:space:]]" "$_list" || true)
+		if [ -z "$_have" ]; then
+			printf '%s %s\n' "$_id" "$_rest" >>"$_list"
+		elif [ "$(echo $_have)" != "$(echo $_id $_rest)" ]; then
+			die "ID $_id of ports/user.list is taken in the ports tree: $_have"
+		fi
+	done <"$ROOT/ports/user.list"
 }
 
 # Run make in the directory of port $1 with the remaining arguments.
@@ -108,6 +124,7 @@ build() {
 		[ -f "$ROOT/ports/$_p/Makefile" ] || die "no port $_p in ports/"
 	done
 	tree
+	users
 
 	step "dependencies"
 	# shellcheck disable=SC2086
@@ -160,6 +177,7 @@ build)	shift; build "$@";;
 make)	shift
 	[ $# -gt 0 ] || die "usage: ports.sh make port [make-argument ...]"
 	tree
+	users
 	port_make "$@";;
 tree)	tree;;
 *)	die "usage: ports.sh build [port ...] | make port [make-argument ...] | tree";;

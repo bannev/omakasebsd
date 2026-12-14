@@ -117,13 +117,15 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   file's download URL on addons.mozilla.org) and run `make makesum`.
 - `net/zakura` is Zakura, a Zcash full node forked from Zebra, built
   from its crate on crates.io with the Rust of OpenBSD 8.0 (1.98.1; it
-  needs 1.97). It has not been built yet. `crates.inc` and `distinfo` were
-  generated from the crate's `Cargo.lock` on a Mac, with every crate
-  checked against the lock file's checksum; on the first build,
-  `make modcargo-gen-crates-licenses` and `make makesum` should leave them
-  unchanged. RocksDB, lz4, snappy and libsecp256k1 are built from the
-  sources in their crates, bzip2 and zlib come from the system. The
-  package has only the binary, no rc.d(8) script yet.
+  needs 1.97). It builds, packages and runs on amd64; `portcheck` and
+  `port-lib-depends-check` are clean. RocksDB and libsecp256k1 are built
+  from the sources in their crates; RocksDB without bzip2 and zlib
+  compression. The rc.d(8) script runs `zakurad` as `_zakura` with its
+  data in `/var/zakura` and its log in syslog; tested with `rcctl start`,
+  a minute of syncing and `rcctl stop`. Its user and group, ID 990,
+  are not in OpenBSD's `infrastructure/db/user.list`, which
+  pkg_create(1) checks; `ports/user.list` has our users and the build
+  scripts add them to the tree's list.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
   machine it runs on, an OmakaseBSD machine, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the

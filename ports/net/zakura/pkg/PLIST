@@ -1,1 +1,12 @@
+@newgroup _zakura:990
+@newuser _zakura:990:990::Zakura Account:${LOCALSTATEDIR}/zakura:/sbin/nologin
+@rcscript ${RCDIR}/zakurad
 @bin bin/zakurad
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/zakura/
+share/examples/zakura/zakura.toml
+@sample ${SYSCONFDIR}/zakura.toml
+@mode 0750
+@owner _zakura
+@group _zakura
+@sample ${LOCALSTATEDIR}/zakura/

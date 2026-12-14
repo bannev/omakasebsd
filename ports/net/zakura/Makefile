@@ -17,7 +17,7 @@ HOMEPAGE =		https://github.com/zakura-core/zakura
 # MIT or Apache 2.0
 PERMIT_PACKAGE =	Yes
 
-WANTLIB += ${MODCARGO_WANTLIB} ${COMPILER_LIBCXX} bz2 m z
+WANTLIB += ${MODCARGO_WANTLIB} ${COMPILER_LIBCXX} m
 
 MODULES =		devel/cargo
 
@@ -25,12 +25,14 @@ CONFIGURE_STYLE =	cargo
 SEPARATE_BUILD =	Yes
 DPB_PROPERTIES =	parallel
 
-# the cargo module links bzip2-sys and libz-sys against the system's
-# libraries; RocksDB, lz4, snappy and libsecp256k1 are built from the
-# sources in their crates
-LIB_DEPENDS =		archivers/bzip2
-MAKE_ENV +=		DEP_BZIP2_INCLUDE=${LOCALBASE}/include
+# RocksDB and libsecp256k1 are built from the sources in their
+# crates; RocksDB is built without bzip2 and zlib compression
 
 .include "crates.inc"
+
+post-install:
+	${INSTALL_DATA_DIR} ${PREFIX}/share/examples/zakura
+	${SUBST_DATA} ${FILESDIR}/zakura.toml \
+		${PREFIX}/share/examples/zakura/zakura.toml
 
 .include <bsd.port.mk>

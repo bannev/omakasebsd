@@ -1,0 +1,26 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+zakurad runs as the _zakura user and keeps the block chain, its peer
+cache and its node identity in ${LOCALSTATEDIR}/zakura. The configuration
+is ${SYSCONFDIR}/zakura.toml; it only moves those directories there and
+switches colors off in the log, which goes to syslog(3) as daemon.info.
+
+    # rcctl enable zakurad
+    # rcctl start zakurad
+
+Storage requirements
+====================
+
+The full chain needs several hundred gigabytes. To keep less, set
+storage_mode under [state] in ${SYSCONFDIR}/zakura.toml to a pruned mode
+before the first start; this cannot be undone for that database.
+"zakurad generate" lists the settings.
+
+RPC
+===
+
+The JSON-RPC interface is off until [rpc] has a listen_addr. With the
+default cookie authentication, clients read the password from
+${LOCALSTATEDIR}/zakura/.cookie.

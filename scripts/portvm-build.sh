@@ -28,7 +28,7 @@ DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
     pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
-    qt6-qtwayland vulkan-headers firefox rust bzip2"
+    qt6-qtwayland vulkan-headers firefox rust"
 
 step() {
 	echo "=== $(date +%H:%M:%S) $*"
@@ -44,6 +44,20 @@ if [ ! -f /usr/ports/Makefile ]; then
 	tar xzf ports.tar.gz -C /usr
 	rm ports.tar.gz SHA256.sig
 fi
+
+# Add the users and groups of our ports to the tree's list, which
+# pkg_create(1) checks them against; see ports/user.list.
+LIST=/usr/ports/infrastructure/db/user.list
+while read -r _id _rest; do
+	case $_id in ''|'#'*) continue;; esac
+	_have=$(grep "^$_id[[:space:]]" "$LIST" || true)
+	if [ -z "$_have" ]; then
+		printf '%s %s\n' "$_id" "$_rest" >>"$LIST"
+	elif [ "$(echo $_have)" != "$(echo $_id $_rest)" ]; then
+		echo "FAILED: ID $_id of ports/user.list is taken: $_have" >&2
+		exit 1
+	fi
+done </usr/ports/mystuff/user.list
 
 # /home is the only partition with room for the build.
 MARK="# written by OmakaseBSD portvm-build.sh"

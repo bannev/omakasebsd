@@ -1,0 +1,17 @@
+# Configuration for zakurad as started by rc.d(8). Only what differs
+# from zakurad's defaults is set here; "zakurad generate" prints all of
+# the settings with their defaults. zakurad keeps its data in
+# subdirectories of the cache directories: network/ and state/.
+
+[network]
+cache_dir = "${LOCALSTATEDIR}/zakura"
+identity_dir = "${LOCALSTATEDIR}/zakura/identity"
+
+[rpc]
+cookie_dir = "${LOCALSTATEDIR}/zakura"
+
+[state]
+cache_dir = "${LOCALSTATEDIR}/zakura"
+
+[tracing]
+use_color = false
