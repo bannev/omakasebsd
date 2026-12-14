@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 02:54:00 +0100
+Subject: [PATCH] Make the shared library hints without X on a server
+
+Before installing the bundled packages, the installer runs ldconfig
+for /usr/X11R6/lib and /usr/local/lib in the new system. A server has
+no X sets and so no /usr/X11R6/lib, and ldconfig fails for a missing
+directory, also every time pkg_add runs it afterwards: the first
+server install printed "ldconfig: /usr/X11R6/lib: No such file or
+directory" for each package. Name /usr/X11R6/lib only if it exists.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/install.sub | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 4787cf1..2677e3c 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3165,7 +3165,10 @@ __EOT
+ 		echo "Installing packages for a $_kind..."
+ 		# The programs that packages run when they are installed need
+ 		# the shared library hints, which are normally made at boot.
+-		chroot /mnt /bin/ksh -c 'ldconfig /usr/X11R6/lib /usr/local/lib
++		# A server has no X sets and so no /usr/X11R6/lib; with a
++		# missing directory, ldconfig fails, also when pkg_add runs it.
++		chroot /mnt /bin/ksh -c 'ldconfig $([[ -d /usr/X11R6/lib ]] &&
++			echo /usr/X11R6/lib) /usr/local/lib
+ 			PKG_PATH=/mnt/packages/ \
+ 			pkg_add -D unsigned -I -x $(</mnt/packages/install-$1)' \
+ 			ksh $_kind ||
