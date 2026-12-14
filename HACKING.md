@@ -28,10 +28,11 @@ user and call `doas` for the steps that need root, so the user must be
 allowed to use it. `BUILDBOX.md` describes setting up a rented Hetzner
 server as such a machine.
 
-These scripts were ported from a flow that did the same steps in VMs, and
-the port was written on a machine that cannot run them. **They have not been
-run natively yet.** Expect to fix things on the first run, and remove this
-paragraph once they have been seen working.
+These scripts were ported from a flow that did the same steps in VMs. They
+have been run once on a laptop, from the patched source to an image on a USB
+stick. Not run yet: a `scripts/ports.sh build` of everything in one go
+(`wayland/quickshell` and `wayland/omarchy` were only packaged, not
+installed), `scripts/pkg-publish.sh`, and an install from that image.
 
 ## Host requirements
 
@@ -124,11 +125,13 @@ them. The image carries both lists, as `packages/install-desktop` and
 `packages/install-server`, and the package files of both.
 Those from our own ports must be in `work/packages/amd64/ours/` (see
 `ports/README.md` for building them) and are not signed.
-`build/packages.sh` gets the rest without installing anything: it runs
-`pkg_add -n` with a download cache and an empty package database, so that
-`pkg_add` resolves the dependencies, fetches every one of them, also those
-the machine has installed, and checks OpenBSD's signatures. The cache
-becomes `work/packages/amd64/deps/`. Run it again after changing the list.
+`build/packages.sh` gets the rest without installing anything: it follows
+the `@depend` lines of the packing lists, fetches each package from the
+release's package directory on the mirror and checks it against OpenBSD's
+package key with `signify`. They end up in `work/packages/amd64/deps/`. Run
+it again after changing the list. (`pkg_add -n` cannot do this on a machine
+that has packages installed: it compares against the machine's files and
+libraries.)
 
 The host port of the test's HTTP server is derived from the path of the
 checkout, so several checkouts can test on one machine at once.
@@ -236,7 +239,8 @@ file to 100 MB and the site to about 1 GB.
 
 ## Not there yet
 
-- A first native run of the build scripts, see "Where to build and test".
+- The parts of the native build that have not been run, see "Where to build
+  and test".
 - The tests have not been run with an OmakaseBSD machine as the host.
 - Wifi on real hardware: written, not yet seen working.
 - The timezone: there is deliberately no question. It is UTC unless the

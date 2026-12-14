@@ -30,7 +30,9 @@ init() {
 	"$ROOT/scripts/fetch.sh" src.tar.gz
 
 	mkdir -p "$SRC"
-	tar -xzf "$DL/src.tar.gz" -C "$SRC" --exclude CVS "$SUBTREE"
+	# OpenBSD's tar(1) has no --exclude.
+	tar -xzf "$DL/src.tar.gz" -C "$SRC" "$SUBTREE"
+	find "$SRC" -type d -name CVS -prune -exec rm -rf {} +
 
 	git init -q -b main "$SRC"
 	src_git add -A
@@ -42,7 +44,13 @@ init() {
 
 	set -- "$ROOT"/patches/*.patch
 	if [ -f "$1" ]; then
-		src_git am -q "$@"
+		# git am needs a committer; the patches keep their authors.
+		if [ -n "$(src_git config user.name)" ]; then
+			src_git am -q "$@"
+		else
+			src_git -c user.name=OmakaseBSD \
+			    -c user.email=build@invalid am -q "$@"
+		fi
 	fi
 	status
 }

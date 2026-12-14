@@ -28,7 +28,8 @@
 #   directory in front of the tree.
 # - Build dependencies that OpenBSD has packages for are installed as
 #   packages, so only our own ports are compiled. Each port is installed
-#   once it is built, because the later ones need the earlier ones.
+#   once it is built, because the later ones need the earlier ones; an
+#   installed package of the same version is replaced.
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd -P)
 . "$ROOT/scripts/lib.sh"
@@ -75,8 +76,17 @@ port_make() {
 	_port=$1
 	shift
 	[ -f "$ROOT/ports/$_port/Makefile" ] || die "no port $_port in ports/"
-	_sudo=doas
-	[ "$(id -u)" -eq 0 ] && _sudo=
+	_sudo=
+	if [ "$(id -u)" -ne 0 ]; then
+		# The framework marks its own package directory as trusted
+		# for pkg_add(1) through the environment, which doas(1)
+		# resets. Hand the variable through.
+		_sudo=$WORK/ports-doas
+		printf '%s\n' '#!/bin/sh' \
+		    'exec doas env TRUSTED_PKG_PATH="$TRUSTED_PKG_PATH" "$@"' \
+		    >"$_sudo"
+		chmod 755 "$_sudo"
+	fi
 	(cd "$ROOT/ports/$_port" &&
 	    make PORTSDIR="$PORTSDIR" PORTSDIR_PATH="$ROOT/ports:$PORTSDIR" \
 	    WRKOBJDIR="$PORTSDIR/pobj" DISTDIR="$PORTSDIR/distfiles" \
@@ -104,9 +114,19 @@ build() {
 	for _p; do
 		step "$_p"
 		_log=$LOGS/$(echo "$_p" | tr / _).log
-		port_make "$_p" clean=all >/dev/null 2>&1 || true
-		port_make "$_p" reinstall >"$_log" 2>&1 ||
+		# Not "make reinstall": it first deletes the installed
+		# package, which pkg_delete(1) refuses when other packages
+		# need it, and then finds nothing left to do. Build the
+		# package, then have pkg_add(1) replace the installed one.
+		port_make "$_p" clean='work packages' >/dev/null 2>&1 </dev/null ||
+			true
+		port_make "$_p" package >"$_log" 2>&1 </dev/null ||
 			die "$_p failed, see $_log"
+		# shellcheck disable=SC2046
+		as_root env TRUSTED_PKG_PATH="$PORTSDIR/packages/$(machine -a)/all/" \
+		    pkg_add -I -r -D installed \
+		    $(port_make "$_p" show=PKGFILES) >>"$_log" 2>&1 ||
+			die "$_p could not be installed, see $_log"
 	done
 
 	step "checks"
@@ -129,6 +149,9 @@ build() {
 }
 
 need_native
+# Compilers need more memory than the default data size limit of a login
+# class allows; the Go compiler gives up at 1.5G.
+ulimit -d "$(ulimit -Hd)"
 case ${1-} in
 build)	shift; build "$@";;
 make)	shift

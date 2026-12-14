@@ -124,8 +124,7 @@ OpenBSD's base sets unmodified for now.
 - **Build host**: building is done natively on OmakaseBSD/amd64 machines,
   no longer in VMs on a Mac. The image is put together with the machine's
   own OpenBSD tools, and our ports are built with the OpenBSD ports
-  framework. The scripts for that were ported from a VM-based flow and have
-  not been run natively yet. Nothing in the installer is compiled so far:
+  framework. Nothing in the installer is compiled so far:
   we replace the installer scripts inside OpenBSD's own ramdisk kernel.
 - **Testing**: scripted QEMU installs over the serial console for regression
   tests, run on OmakaseBSD machines as well. Wifi cannot be tested in a VM

@@ -31,9 +31,8 @@ the QEMU install tests.
   OpenBSD tools and refuse to run on anything else. Do not work around that
   with a VM.
 - On a Mac, do not start the test VM (`test/run.sh`) either.
-- The build scripts were ported from a VM-based flow without a machine to
-  run them on. Until `HACKING.md` no longer says so, treat them as not yet
-  run natively.
+- `HACKING.md`, "Where to build and test", says which parts of the native
+  build have been run and which have not.
 - If a build or test step cannot be done under this rule, say so and stop
   there. Do not fall back to a VM on the Mac.
 - Editing, the patch stack (`scripts/src.sh`) and the website are fine on a

@@ -125,9 +125,6 @@ use `doas`:
     scripts/ports.sh build                    # all ports, in dependency order
     scripts/ports.sh build wayland/hyprland   # or only the named ones
 
-`scripts/ports.sh` was ported from a script that did the same in a VM and
-**has not been run natively yet**.
-
 `build` fetches the ports tree of the release on first use, verifies it and
 unpacks it to `work/ports/`; the framework's build directories, distfiles
 and packages live there too, so `/usr/ports` and `/etc/mk.conf` are not
@@ -135,7 +132,8 @@ touched. Our ports are built where they are, in `ports/`:
 `PORTSDIR_PATH` puts that directory in front of the tree. The script
 installs the build dependencies as packages, then builds, packages and
 installs our ports one after the other, because the later ones need the
-earlier ones installed. That order is the order of the table above. The
+earlier ones installed. A package that is already installed in the same
+version is replaced. That order is the order of the table above. The
 package files end up in `work/packages/<arch>/ours/`, and the build logs in
 `work/ports-log/`.
 
