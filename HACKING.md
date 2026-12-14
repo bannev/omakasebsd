@@ -28,11 +28,12 @@ user and call `doas` for the steps that need root, so the user must be
 allowed to use it. `BUILDBOX.md` describes setting up a rented Hetzner
 server as such a machine.
 
-These scripts were ported from a flow that did the same steps in VMs. They
-have been run once on a laptop, from the patched source to an image on a USB
-stick. Not run yet: a `scripts/ports.sh build` of everything in one go
-(`wayland/quickshell` and `wayland/omarchy` were only packaged, not
-installed), `scripts/pkg-publish.sh`, and an install from that image.
+These scripts were ported from a flow that did the same steps in VMs. On a
+laptop running OmakaseBSD they have been run from the patched source
+through `scripts/ports.sh build` of all our ports in one go,
+`build/packages.sh` and `build/image.sh`, and that image passed
+`test/run.sh server` and `server2` in QEMU there. Not run natively yet:
+`scripts/pkg-publish.sh` and the desktop tests (`all`, `mirror`).
 
 ## Host requirements
 
