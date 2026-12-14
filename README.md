@@ -1,5 +1,7 @@
 # OmakaseBSD
 
+<img src="web/logo-static.png" alt="OmakaseBSD pixel pufferfish" width="180" height="180">
+
 An opinionated OpenBSD distribution, inspired by
 [Omarchy](https://omarchy.org): OpenBSD served finished. Installed in minutes,
 encrypted by default, a preconfigured desktop, a thinned base, and a system
