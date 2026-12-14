@@ -41,7 +41,8 @@ LOGS=$WORK/ports-log
 # In dependency order.
 PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
     wayland/hyprlang wayland/hyprland-protocols wayland/hyprcursor
-    wayland/hyprgraphics wayland/hyprwire wayland/aquamarine wayland/hyprland
+    wayland/hyprgraphics wayland/hyprwire wayland/aquamarine
+    wayland/hyprtoolkit wayland/hyprland-guiutils wayland/hyprland
     wayland/quickshell wayland/omarchy devel/crush www/omakasebsd-firefox
     net/zakura net/zingod"
 
@@ -50,13 +51,13 @@ PORTS="devel/glaze wayland/hyprwayland-scanner wayland/hyprutils
 # is unzip without a flavor, the one the framework uses for .zip distfiles
 # (devel/crush); plain "unzip" is ambiguous with the iconv flavor.
 DEPS="cmake ninja abseil-cpp cairo e2fsprogs epoll-shim giflib
-    glslang go hwdata jpeg lcms2 libcanberra libdisplay-info libei libffi
-    libheif libinotify libinput-openbsd libjxl libmagic librsvg
+    glslang go hwdata iniparser jpeg lcms2 libcanberra libdisplay-info libei
+    libffi libheif libinotify libinput-openbsd libjxl libmagic librsvg
     libudev-openbsd libwebp libxkbcommon libzip lua%5.5 muparser pango png
     pugixml re2 readline seatd spirv-tools tomlplusplus udis86 unzip-- wayland
     wayland-protocols xcb-util-errors xwayland cli11 glib2 pipewire polkit
     qt6-qtbase qt6-qtdeclarative qt6-qtshadertools qt6-qtsvg qt6-qttools
-    qt6-qtwayland vulkan-headers firefox rust protobuf zstd"
+    qt6-qtwayland vulkan-headers xdg-utils firefox rust protobuf zstd"
 
 step() {
 	echo "=== $(date +%H:%M:%S) $*"

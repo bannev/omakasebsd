@@ -4,6 +4,7 @@ GH_ACCOUNT =	hyprwm
 GH_PROJECT =	Hyprland
 GH_TAGNAME =	v0.57.2
 PKGNAME =	hyprland-${GH_TAGNAME:S/v//}
+REVISION =	0
 
 CATEGORIES =	wayland
 
@@ -87,7 +88,8 @@ LIB_DEPENDS =	audio/libcanberra \
 		x11/xcb-util-errors \
 		x11/xkbcommon
 
-RUN_DEPENDS =	wayland/xwayland
+RUN_DEPENDS =	wayland/hyprland-guiutils \
+		wayland/xwayland
 
 CONFIGURE_ARGS =	-DNO_SYSTEMD=ON \
 			-DNO_UWSM=ON \

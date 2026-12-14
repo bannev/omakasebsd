@@ -1,0 +1,3 @@
+hyprtoolkit is a C++ toolkit for Wayland-native graphical programs,
+written for the Hyprland ecosystem. Among others, hyprland-guiutils
+draws its dialogs with it.

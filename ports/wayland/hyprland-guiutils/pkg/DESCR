@@ -1,0 +1,4 @@
+Small graphical helper programs that Hyprland starts: hyprland-dialog
+for its questions (a program that does not respond, permission
+requests), hyprland-run, a simple command launcher, and the welcome,
+update and donation screens.

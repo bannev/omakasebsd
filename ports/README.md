@@ -16,6 +16,8 @@ node and the Zingod indexer for light wallets.
 | `wayland/hyprgraphics` | 0.8.0 | image loading |
 | `wayland/hyprwire` | 0.3.1 | IPC library used by `hyprctl` |
 | `wayland/aquamarine` | 0.16.0 | backend: DRM/KMS, libinput, libseat |
+| `wayland/hyprtoolkit` | 0.8.0 | GUI toolkit for Hyprland's own programs |
+| `wayland/hyprland-guiutils` | 0.2.2 | Hyprland's dialogs (`hyprland-dialog`) and `hyprland-run` |
 | `wayland/hyprland` | 0.57.2 | the compositor |
 | `wayland/quickshell` | 0.3.2pl7 | toolkit Omarchy's shell (bar, launcher, menus) is written in |
 | `wayland/omarchy` | 4.0.0alpha0 | the Omarchy desktop: Hyprland configuration, shell, themes |
@@ -34,6 +36,19 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   complaint on `wayland/hyprland` that `libinotify` is "not reachable";
   the library lives in its own directory, the binary has the run path for
   it and loads it.
+- `wayland/hyprtoolkit` and `wayland/hyprland-guiutils` build, package
+  and install on OpenBSD 8.0/amd64; `portcheck` is clean, and so is
+  `port-lib-depends-check` but for the same `libinotify` complaint as
+  `wayland/hyprland`. `hyprland-dialog` connects to a running Hyprland
+  and maps its window; that it draws correctly has not been checked on
+  screen yet. Without `hyprland-dialog` from guiutils, Hyprland
+  warns at every start, has no dialog for programs that stop responding
+  and turns its permission control off. hyprtoolkit has one patch to its
+  CMake file: it links `OpenGL::GL` in place of the GLVND
+  `OpenGL::OpenGL`, takes `eventfd` from epoll-shim, and links
+  iniparser directly because OpenBSD's iniparser 3.1 has no pkg-config
+  file. It draws through GBM and dmabuf like Hyprland, so the missing
+  Wayland platform for EGL (below) should not affect it.
 - `Hyprland` starts, reads its configuration, opens a seat through `seatd`,
   finds the keyboards and mice through `libinput-openbsd`. In a VM it stops
   there, because QEMU offers no graphics device that OpenBSD has a DRM

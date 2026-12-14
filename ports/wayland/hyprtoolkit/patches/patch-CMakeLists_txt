@@ -1,0 +1,35 @@
+Index: CMakeLists.txt
+--- CMakeLists.txt.orig
++++ CMakeLists.txt
+@@ -45,7 +45,6 @@
+     pango
+     cairo
+     pangocairo
+-    iniparser
+     absl_flat_hash_map)
+ 
+ set(ALL_PKG_DEPS ${PUBLIC_PKG_DEPS} ${PRIVATE_PKG_DEPS})
+@@ -84,7 +83,7 @@
+   PRIVATE "./src" "./src/include" "./protocols" "${CMAKE_BINARY_DIR}")
+ set_target_properties(hyprtoolkit PROPERTIES VERSION ${HYPRTOOLKIT_VERSION}
+                                               SOVERSION 8)
+-target_link_libraries(hyprtoolkit PUBLIC OpenGL::EGL OpenGL::OpenGL
++target_link_libraries(hyprtoolkit PUBLIC OpenGL::EGL OpenGL::GL
+                                          PkgConfig::deps)
+ 
+ check_include_file("sys/inotify.h" HAS_INOTIFY)
+@@ -94,6 +93,14 @@
+   list(APPEND HYPRTOOLKIT_PRIVATE_REQUIRES "libinotify")
+ endif()
+ 
++# OpenBSD: eventfd(2) comes from epoll-shim; iniparser has no pkg-config file
++pkg_check_modules(epoll IMPORTED_TARGET epoll-shim)
++if(epoll_FOUND)
++  target_link_libraries(hyprtoolkit PRIVATE PkgConfig::epoll)
++endif()
++find_library(INIPARSER_LIBRARY iniparser REQUIRED)
++target_link_libraries(hyprtoolkit PRIVATE ${INIPARSER_LIBRARY})
++
+ # convert cmake list to pkg-config `Requires` string
+ string(REPLACE ";" ", " HYPRTOOLKIT_PUBLIC_REQUIRES "${HYPRTOOLKIT_PUBLIC_REQUIRES}")
+ string(REPLACE ";" ", " HYPRTOOLKIT_PRIVATE_REQUIRES "${HYPRTOOLKIT_PRIVATE_REQUIRES}")

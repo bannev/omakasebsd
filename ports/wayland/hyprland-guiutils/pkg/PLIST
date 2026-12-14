@@ -1,0 +1,5 @@
+@bin bin/hyprland-dialog
+@bin bin/hyprland-donate-screen
+@bin bin/hyprland-run
+@bin bin/hyprland-update-screen
+@bin bin/hyprland-welcome
