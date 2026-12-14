@@ -30,22 +30,44 @@ ls "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz >/dev/null 2>&1 ||
 # shellcheck disable=SC2046
 "$ROOT/scripts/fetch.sh" "$UPSTREAM" $(firmware_files)
 
+# A package of ours must not also be among the dependencies: both are
+# copied into one directory, where one would silently replace the other.
+for _f in "$PKGS"/ours/*.tgz; do
+	[ ! -e "$PKGS/deps/${_f##*/}" ] ||
+		die "${_f##*/} is in both ours/ and deps/ of $PKGS"
+done
+
+rm -rf "$STAGE"
+mkdir -p "$STAGE/firmware" "$STAGE/packages"
+cp "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz "$STAGE/packages"
+
+# Every package the installer is told to install must be on the image, or
+# the install fails at its end, offline. Names as in build/packages.sh.
+_missing=
+# shellcheck disable=SC2086
+for _s in $(printf '%s\n' $BUNDLED_PACKAGES_DESKTOP $BUNDLED_PACKAGES_SERVER |
+    sort -u); do
+	ls "$STAGE/packages" | grep -q "^$_s-[0-9][^-]*\.tgz\$" ||
+		_missing="$_missing $_s"
+done
+[ -z "$_missing" ] ||
+	die "not in $PKGS:$_missing; run build/packages.sh"
+
 # Size the image: the first filesystem holds what the OpenBSD image holds
-# plus the firmware packages and the bundled packages, the second the unpacked firmware (about 11M of
-# it from the base system). Sizes in megabytes, with room to spare.
+# plus the firmware packages and the bundled packages, the second the
+# unpacked firmware (about 11M of it from the base system). The packages
+# are measured as staged, so each counts once. Sizes in megabytes, with
+# room to spare.
 size_mb() {
 	echo $(( ($(cat "$@" | wc -c) + 1048575) / 1048576 ))
 }
 _fw=$(firmware_files | sed "s,^,$DL/,")
 # shellcheck disable=SC2086
 ROOTMB=$(( $(size_mb "$DL/$UPSTREAM") + $(size_mb $_fw) +
-    $(size_mb "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz) + 16 ))
+    $(size_mb "$STAGE"/packages/*.tgz) + 16 ))
 # shellcheck disable=SC2086
 FWMB=$(( ($(for _f in $_fw; do gzip -dc "$_f"; done | wc -c) / 1048576 + 11) * 12 / 10 + 8 ))
 
-rm -rf "$STAGE"
-mkdir -p "$STAGE/firmware" "$STAGE/packages"
-cp "$PKGS"/ours/*.tgz "$PKGS"/deps/*.tgz "$STAGE/packages"
 echo "$BUNDLED_PACKAGES_DESKTOP" >"$STAGE/packages/install-desktop"
 echo "$BUNDLED_PACKAGES_SERVER" >"$STAGE/packages/install-server"
 cp "$ROOT/build/pkg-setup.sh" "$STAGE/packages/setup"
