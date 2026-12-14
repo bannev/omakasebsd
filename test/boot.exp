@@ -161,7 +161,8 @@ if {[info exists env(OMAKASE_TEST_SSHKEY)]} {
 		timeout		{ fail "the user does not have the ssh key" }
 	}
 	expect -re "# $"
-	send "sshd -T | grep -c '^passwordauthentication no'\r"
+	# sshd -T prints the keywords as they are written, PasswordAuthentication.
+	send "sshd -T | grep -ci '^passwordauthentication no\$'\r"
 	expect {
 		-re "\n1\r"	{}
 		timeout		{ fail "ssh still takes passwords" }
