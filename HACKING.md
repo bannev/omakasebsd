@@ -15,10 +15,13 @@
 
 ## Where to build and test
 
-Building and testing are done natively on OmakaseBSD/amd64 machines. They
-are no longer done on a Mac, and not in VMs on one: no builder VM, no ports
-VM and no QEMU test VM there. A Mac is still fine for editing, for the patch
-stack (`scripts/src.sh`) and for the website.
+Building and testing are done natively on OmakaseBSD/amd64 machines. amd64
+is no longer built or tested in VMs on an Apple Silicon Mac, which has to
+emulate it: no builder VM, no ports VM and no QEMU test VM there. The rule
+is about emulation, not about VMs: an OpenBSD/arm64 VM on such a Mac runs
+at native speed and may be used to build and test arm64. A Mac is also
+fine for editing, for the patch stack (`scripts/src.sh`) and for the
+website.
 
 The build scripts (`build/image.sh`, `build/packages.sh`,
 `scripts/ports.sh`, `scripts/pkg-publish.sh`) use the machine's own OpenBSD
@@ -197,7 +200,7 @@ Console logs are in `work/test/install.log`, `work/test/boot.log` and
 `work/test/boot-degraded.log`. To watch the consoles live, run
 `test/watch.sh` in a second terminal.
 
-The tests run on an OmakaseBSD machine like the build, not on a Mac. QEMU
+The tests run on an OmakaseBSD machine like the build, not emulated on a Mac. QEMU
 has no hardware virtualization on OpenBSD, so the test VM is emulated.
 
 `OMAKASE_FIRMWARE=uefi` runs install and boot with UEFI firmware instead of

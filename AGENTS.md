@@ -20,21 +20,28 @@ Read these before changing anything in their area:
 
 ## Rules
 
-### Build and test natively on OmakaseBSD, not in VMs on a Mac
+### Build and test on the architecture of the CPU, never in emulation
 
-Building and testing are done natively on OmakaseBSD machines, no longer in
-VMs on a Mac. This covers the install image, the packages from our ports and
-the QEMU install tests.
+Building and testing are done on a machine, or in a VM, whose CPU runs the
+target architecture natively. They are not done in a VM that emulates
+another architecture: amd64 emulated on an Apple Silicon Mac is too slow.
+This covers the install image, the packages from our ports and the QEMU
+install tests.
 
+- amd64 is built and tested natively on OmakaseBSD/amd64 machines. Do not
+  build or test amd64 in a VM on an Apple Silicon Mac, and do not start the
+  amd64 test VM (`test/run.sh`) there.
+- arm64 may be built and tested in an OpenBSD/arm64 VM on an Apple Silicon
+  Mac, where the hypervisor runs it at native speed. That is how the arm64
+  kernel, packages and disk image of Try OmakaseBSD are made.
 - The build scripts (`build/image.sh`, `build/packages.sh`,
   `scripts/ports.sh`, `scripts/pkg-publish.sh`) use the machine's own
-  OpenBSD tools and refuse to run on anything else. Do not work around that
-  with a VM.
-- On a Mac, do not start the test VM (`test/run.sh`) either.
+  OpenBSD tools and refuse to run on anything else: run them inside the
+  machine or VM of the target architecture.
 - `HACKING.md`, "Where to build and test", says which parts of the native
   build have been run and which have not.
 - If a build or test step cannot be done under this rule, say so and stop
-  there. Do not fall back to a VM on the Mac.
+  there. Do not fall back to emulating the architecture.
 - Editing, the patch stack (`scripts/src.sh`) and the website are fine on a
   Mac.
 
@@ -79,7 +86,7 @@ the QEMU install tests.
     scripts/ports.sh build [port ...]                 # our ports, natively
     build/packages.sh                                 # bundled packages
     build/image.sh                                    # the install image
-    test/run.sh [install | boot | all | mirror | upstream]   # not on a Mac
+    test/run.sh [install | boot | all | mirror | upstream]   # not emulated
     test/watch.sh                                     # follow test consoles
 
 Shell scripts are POSIX `sh` on the host side and `ksh` in the installer;
