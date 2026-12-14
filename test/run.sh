@@ -2,7 +2,8 @@
 #
 # Install into a QEMU VM over the serial console and boot the result.
 #
-# usage: run.sh [install | boot | all | mirror | server | server2 | upstream]
+# usage: run.sh [install | boot | all | mirror | server | server2 | serverdisk |
+#                upstream]
 #
 #   install   Boot the OmakaseBSD install image, answer the installer's
 #             questions and let it install a desktop onto a fresh disk.
@@ -14,14 +15,19 @@
 #             check that the root disk is a softraid RAID 1C volume, then
 #             boot the second disk alone and check that the system comes
 #             up on the degraded volume.
-#   server    Install a server with a fixed network configuration, an ssh
-#             key and /data unlocked over ssh, on part of the one disk.
-#             Boot it without a passphrase and check that it has no X
-#             Window System, only the server packages, sshd(8) enabled,
-#             the network configuration, the key, no passwords over ssh,
-#             and that unlock-data unlocks /data.
-#   server2   The same with two disks: the system on the first, /data on
-#             the second.
+#   server    Install a server with a hostname, a fixed network
+#             configuration, an ssh key and /data unlocked over ssh, on part
+#             of the one disk. Boot it without a passphrase and check that
+#             it has no X Window System, only the server packages, sshd(8)
+#             enabled, the hostname and network configuration, the key, no
+#             passwords over ssh, and that unlock-data unlocks /data.
+#   server2   The same with two disks of the same size, which a server
+#             always mirrors: the system on an unencrypted RAID 1, /data on
+#             an encrypted RAID 1C. Then boot the second disk alone and
+#             check that the system comes up and unlocks /data, degraded.
+#   serverdisk
+#             The same with two disks of different sizes: the system on the
+#             first, /data on the second.
 #   upstream  Baseline: unattended, encrypted install of the stock OpenBSD
 #             install image from a response file, then boot.
 #
@@ -98,11 +104,14 @@ qemu_args() {
 }
 
 # Create empty target disks $DISKS and, for UEFI, an empty variable store.
+# The second disk is $DISK2_SIZE large, 20G like the first by default.
 new_disks() {
 	mkdir -p "$T"
 	rm -f "$DISK" "$DISK2" "$T/uefi-vars.fd"
 	for _d in $DISKS; do
-		qemu-img create -q -f qcow2 "$_d" 20G
+		_size=20G
+		[ "$_d" = "$DISK2" ] && _size=${DISK2_SIZE:-20G}
+		qemu-img create -q -f qcow2 "$_d" $_size
 	done
 	[ $FIRMWARE = bios ] ||
 		cp "$(dirname "$(qemu_uefi_code)")/edk2-i386-vars.fd" \
@@ -180,7 +189,10 @@ mirror() {
 }
 
 # Install a server and boot it. The desktop packages that a server does not
-# get must be missing.
+# get must be missing. $1 is the answer to the disk question. With $2
+# 'mirror', the server has two disks of the same size: the system is an
+# unencrypted RAID 1 and /data a RAID 1C on them, and it boots, and unlocks
+# /data, with the second disk alone too. Otherwise /data is a CRYPTO volume.
 server() {
 	OMAKASE_TEST_PACKAGES=$BUNDLED_PACKAGES_SERVER
 	OMAKASE_TEST_NO_PACKAGES=
@@ -199,9 +211,19 @@ server() {
 	ssh-keygen -q -t ed25519 -N '' -C omakase-test -f "$T/id_test"
 	OMAKASE_TEST_SSHKEY=$(cat "$T/id_test.pub")
 	export OMAKASE_TEST_SERVER=1 OMAKASE_TEST_NO_PACKAGES OMAKASE_TEST_NET \
-	    OMAKASE_TEST_SSHKEY OMAKASE_TEST_UNLOCK=ssh OMAKASE_TEST_DATA=1
-	install "${1-}" server
-	boot none
+	    OMAKASE_TEST_SSHKEY OMAKASE_TEST_UNLOCK=ssh \
+	    OMAKASE_TEST_HOSTNAME=build.example.org
+	if [ "${2-}" = mirror ]; then
+		export OMAKASE_TEST_DATA=RAID1C
+		install "${1-}" server
+		boot RAID1 Online
+		DISKS=$DISK2
+		boot RAID1 Degraded boot-degraded.log
+	else
+		export OMAKASE_TEST_DATA=CRYPTO
+		install "${1-}" server
+		boot none
+	fi
 }
 
 case ${1-all} in
@@ -210,7 +232,8 @@ boot)		boot;;
 all)		install; boot;;
 mirror)		mirror;;
 server)		server;;
-server2)	DISKS="$DISK $DISK2"; server sd0;;
+server2)	DISKS="$DISK $DISK2"; server '' mirror;;
+serverdisk)	DISKS="$DISK $DISK2"; DISK2_SIZE=24G; server sd0;;
 upstream)	unset OMAKASE_TEST_PACKAGES; upstream_install; boot;;
-*)		die "usage: run.sh [install | boot | all | mirror | server | server2 | upstream]";;
+*)		die "usage: run.sh [install | boot | all | mirror | server | server2 | serverdisk | upstream]";;
 esac

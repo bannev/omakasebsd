@@ -12,7 +12,9 @@
 # automatically. OMAKASE_TEST_SSHKEY is the answer to the ssh key question
 # of a server ('none' if unset); a key is first given cut short, which the
 # installer must refuse, OMAKASE_TEST_UNLOCK to its question how to
-# unlock ('console' if unset). Where /data goes takes the default. kind, 'desktop' or
+# unlock ('console' if unset). Where /data goes takes the default. A
+# server's hostname is OMAKASE_TEST_HOSTNAME; a name with a blank is given
+# first, which the installer must refuse. kind, 'desktop' or
 # 'server', is the answer to the question what to install. disk-answer is
 # the answer to the disk question, which is asked if the VM has more than one disk
 # besides the install image; an empty answer picks the default. The VM must
@@ -57,6 +59,8 @@ set sshkey none
 if {[info exists env(OMAKASE_TEST_SSHKEY)]} { set sshkey $env(OMAKASE_TEST_SSHKEY) }
 set unlock console
 if {[info exists env(OMAKASE_TEST_UNLOCK)]} { set unlock $env(OMAKASE_TEST_UNLOCK) }
+set hosttries 0
+set hostrefused 0
 
 # Answer $i of the fixed network configuration, or 'autoconf' without one.
 proc net {i} {
@@ -71,6 +75,19 @@ answer "Install a desktop or a server?" $kind
 # The network questions come only for a server or without DHCP.
 set timeout 300
 expect {
+	"Hostname of this server?"	{
+		if {![info exists env(OMAKASE_TEST_HOSTNAME)]} {
+			fail "a hostname is asked for, but OMAKASE_TEST_HOSTNAME is unset"
+		}
+		if {$hosttries == 0} {
+			send "bad name\r"
+		} else {
+			send "$env(OMAKASE_TEST_HOSTNAME)\r"
+		}
+		incr hosttries
+		exp_continue
+	}
+	"is not a usable hostname"	{ set hostrefused 1; exp_continue }
 	"IPv4 address for"	{ send "[net 0]\r"; exp_continue }
 	"IPv4 gateway?"		{ send "[net 1]\r"; exp_continue }
 	"IPv6 address for"	{ send "[net 2]\r"; exp_continue }
@@ -82,6 +99,12 @@ expect {
 	"Your login name?"	{ send "$user\r" }
 	timeout		{ fail "no login name prompt" }
 	eof		{ fail "QEMU exited before the login name prompt" }
+}
+if {$hosttries > 0 && !$hostrefused} {
+	fail "a hostname with a blank was taken"
+}
+if {$kind eq "server" && $hosttries == 0} {
+	fail "a server was not asked for its hostname"
 }
 
 set keytries 0

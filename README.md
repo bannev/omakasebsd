@@ -44,16 +44,20 @@ for you:
   - for a server, an ssh key for the user: pasted, or fetched from GitHub
     by user name. A pasted key is checked for being whole, as pasting
     through a remote console can lose characters
-  - for a server, whether to unlock the encryption at boot on the console
-    or only `/data` over ssh, and where `/data` goes
+  - for a server, its hostname
+  - for a server, unless it has two disks of the same size, whether to
+    unlock the encryption at boot on the console or only `/data` over ssh,
+    and where `/data` goes
   - target disk, only if there is more than one, plus one "this erases the
     disk" confirmation
 - **Full disk encryption by default** (softraid CRYPTO), not opt-in. A
   server can instead keep its system unencrypted and encrypt only `/data`,
   see below.
-- **Two disks of the same size become an encrypted mirror** (softraid
-  RAID 1C) by default: the computer keeps running, and still starts, if one
-  of them fails. Installing to just one of them stays a choice.
+- **Two disks of the same size become a mirror**: the computer keeps
+  running, and still starts, if one of them fails. On a desktop it is an
+  encrypted mirror (softraid RAID 1C) by default, and installing to just one
+  of the disks stays a choice. A server is always mirrored so that it boots
+  without a console, see below.
 - **Wifi works out of the box.** Firmware is bundled on the install image,
   loaded in the installer and installed to the target.
 - **Offline install.** The sets are on the image, so the install itself never
@@ -65,11 +69,15 @@ for you:
 - **Servers that boot without a console.** An encrypted root disk asks for
   its passphrase in the boot loader, before there is any network, which a
   rented server's console makes painful. A server can therefore keep its
-  system unencrypted and encrypt only `/data`: on a disk of its own or on
-  most of the one disk. It boots on its own, and `doas unlock-data` over
-  ssh unlocks and mounts `/data`. Everything outside `/data` (the system,
-  `/home`, `/var`, `/tmp`) is not encrypted, so keep what needs protecting
-  on `/data`. The default stays full disk encryption.
+  system unencrypted and encrypt only `/data`. With two disks of the same
+  size this is the only layout: the system on an unencrypted mirror
+  (softraid RAID 1) over a part of both disks, `/data` on an encrypted
+  mirror (RAID 1C) over the rest. Otherwise `/data` goes on a disk of its
+  own or on most of the one disk, and the default stays full disk
+  encryption. The server boots on its own, and `doas unlock-data` over ssh
+  unlocks and mounts `/data`, from a mirror also with one disk missing.
+  Everything outside `/data` (the system, `/home`, `/var`, `/tmp`) is not
+  encrypted, so keep what needs protecting on `/data`.
 
 ## Approach: a thin fork
 
@@ -118,7 +126,10 @@ OpenBSD's base sets unmodified for now.
    encrypted softraid volume for `/data` at the end of the install, on
    another disk or on a RAID partition that a disklabel template leaves on
    the root disk. It adds `/data` to `fstab` without mounting it at boot,
-   and installs `unlock-data`, which attaches and mounts it.
+   and installs `unlock-data`, which attaches and mounts it. For a server
+   with two disks of the same size, another question has the installer
+   mirror the unencrypted system over partition `a` of both disks, and
+   `/data` goes on a RAID 1C over their second RAID partition.
 
 ## Build and test
 
@@ -150,6 +161,25 @@ This has not been tested to the end. The two partitioning commands ran in a
 VM; `bioctl -R` there refused the bare name `sd1a` ("target not specified"),
 hence the device path, and the rebuild itself and `installboot` after it
 have not been run yet.
+
+A server's mirror has two volumes on the two disks: the system (RAID 1) on
+partition `a`, and `/data` (RAID 1C) on the second RAID partition, `b`.
+Partition the new disk as the installer did, unlock `/data` and rebuild
+both volumes. With `sd1` as the new disk, `sd2` as the system volume and
+`sd3` as `/data` (`bioctl softraid0` names them):
+
+    fdisk -iy sd1                 # on a UEFI machine: fdisk -gy -b 532480 sd1
+    print 'RAID 12G-128G 25%\nRAID 4G-* 75%' | disklabel -w -A -T- sd1
+    unlock-data
+    bioctl -R /dev/sd1a sd2
+    bioctl -R /dev/sd1b sd3
+    installboot sd2
+
+`unlock-data` finds the disks of `/data` by their DUIDs, which the
+installer wrote into it. Replace the old disk's DUID in
+`/usr/local/sbin/unlock-data` with the new one's (`disklabel sd1 | grep
+duid`), or it keeps unlocking `/data` without the new disk. None of this
+has been run yet.
 
 ## Later: the desktop layer
 

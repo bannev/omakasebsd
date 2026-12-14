@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 09:47:06 +0100
+Subject: [PATCH] Ask a server for its hostname
+
+A server is reached by its name, so the front-end now asks for it
+instead of using omakasebsd, without a default. It takes a short name or
+one with its domain, e.g. build.example.org; each label must be letters,
+digits and hyphens, not at its start or end. The short name answers
+"System hostname", the domain "DNS domain name". Desktops keep the
+default name.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/omakase.sh | 36 +++++++++++++++++++++++++++++++++++-
+ 1 file changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index d18cb70..2b5e294 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -13,6 +13,7 @@ VERSION="${VNAME%.*}${VNAME#*.}"
+ ARCH=$(sysctl -n hw.machine)
+ 
+ OMA_HOSTNAME=omakasebsd
++OMA_DOMAIN=
+ RESPFILE=/auto_install.conf
+ 
+ # Ask question $1 with optional default answer $2 and store the answer in
+@@ -472,6 +473,37 @@ ask_keyboard() {
+ 	done
+ }
+ 
++# For a server, ask for its name, which has no default: a server is reached
++# by its name. It is stored in $OMA_HOSTNAME, and the domain, if one is given,
++# in $OMA_DOMAIN. Each label of the name is letters, digits and hyphens, not
++# at its start or end.
++ask_hostname() {
++	typeset -l _name
++	local _label _ok
++
++	[[ $PROFILE == server ]] || return
++	echo
++	while :; do
++		ask "Hostname of this server? (e.g. 'build' or 'build.example.org')"
++		_name=$resp
++		_ok=false
++		if [[ -n $_name ]] && ((${#_name} <= 253)); then
++			_ok=true
++			for _label in $(print -r -- "$_name" | sed 's/\./ /g'); do
++				((${#_label} <= 63)) &&
++				    [[ $_label == [a-z0-9]?(*([a-z0-9-])[a-z0-9]) ]] ||
++					_ok=false
++			done
++			[[ $_name == *[!a-z0-9.-]* || $_name == .* ||
++			    $_name == *. || $_name == *..* ]] && _ok=false
++		fi
++		$_ok && break
++		echo "'$resp' is not a usable hostname."
++	done
++	OMA_HOSTNAME=${_name%%.*}
++	[[ $_name == *.* ]] && OMA_DOMAIN=${_name#*.}
++}
++
+ # Ask whether to install a desktop or a server and store the answer in
+ # $PROFILE. A server gets neither the X Window System sets nor the desktop
+ # packages, and starts sshd(8). Suggest a server on a serial console and on
+@@ -869,7 +901,8 @@ URL to autopartitioning template for disklabel = file:/tmp/i/layout"
+ 		fi
+ 	fi
+ 
+-	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME
++	(umask 077 && print -r -- "System hostname = $OMA_HOSTNAME${OMA_DOMAIN:+
++DNS domain name = $OMA_DOMAIN}
+ Network interface to configure = ${NETIF:-done}$_net
+ Password for root account = $PASSWORD
+ Start sshd(8) by default = $_sshd
+@@ -907,6 +940,7 @@ fi
+ find_targets
+ ask_keyboard
+ ask_profile
++ask_hostname
+ setup_network
+ ask_user
+ ask_sshkey

@@ -32,8 +32,9 @@ These scripts were ported from a flow that did the same steps in VMs. On a
 laptop running OmakaseBSD they have been run from the patched source
 through `scripts/ports.sh build` of all our ports in one go,
 `build/packages.sh` and `build/image.sh`, and that image passed
-`test/run.sh server` and `server2` in QEMU there. Not run natively yet:
-`scripts/pkg-publish.sh` and the desktop tests (`all`, `mirror`).
+`test/run.sh server` and the test that is now `serverdisk` in QEMU there.
+Not run natively yet: `scripts/pkg-publish.sh` and the desktop tests
+(`all`, `mirror`).
 
 ## Host requirements
 
@@ -146,6 +147,7 @@ checkout, so several checkouts can test on one machine at once.
     test/run.sh mirror
     test/run.sh server
     test/run.sh server2
+    test/run.sh serverdisk
     test/run.sh upstream
 
 `install` boots the OmakaseBSD image in QEMU, switches to the serial console,
@@ -160,15 +162,23 @@ question, the mirror. It boots the result and checks that `/` is on a
 softraid RAID 1C volume, then boots the second disk alone and checks that
 the system comes up on the degraded volume.
 
-`install` installs a desktop. `server` installs a server with a fixed
-network configuration (QEMU's addresses, IPv6 with a link-local gateway),
-a throwaway ssh key, which it first pastes cut short and expects refused,
-and `/data` unlocked over ssh, on part of the one disk.
-It boots it without a passphrase and checks that the server has no X
-Window System, none of the desktop-only packages, sshd enabled, the network
+`install` installs a desktop. `server` installs a server with a hostname,
+which it first gives with a blank and expects refused, a fixed network
+configuration (QEMU's addresses, IPv6 with a link-local gateway), a
+throwaway ssh key, which it first pastes cut short and expects refused, and
+`/data` unlocked over ssh, on part of the one disk. It boots it without a
+passphrase and checks that the server has no X Window System, none of the
+desktop-only packages, sshd enabled, the hostname, the network
 configuration, the key, no password logins over ssh, `/data` not mounted
 after boot, and that `unlock-data` unlocks and mounts it as a CRYPTO
-volume. `server2` does the same with two disks, `/data` on the second.
+volume.
+
+`server2` does the same with two 20G disks, which a server always mirrors:
+it checks that `/` is on an unencrypted RAID 1 volume and that
+`unlock-data` brings up `/data` as a RAID 1C volume. Then it boots the
+second disk alone and checks both volumes again, degraded. `serverdisk`
+installs onto two disks of different sizes, the system on the first and
+`/data` on the second.
 A server that unlocks at boot on the console is not tested separately; it
 is the desktop's disk setup.
 

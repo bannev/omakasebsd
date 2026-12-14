@@ -2,8 +2,9 @@
 #
 # Boot an installed disk over the serial console, unlock it, log in as root
 # and check that the root disk is a softraid volume of the given level
-# (CRYPTO or RAID1C) in the given state (Online or Degraded). With level
-# 'none', the root disk is not encrypted: nothing is asked at boot.
+# (CRYPTO, RAID1C, or RAID1 for an unencrypted mirror) in the given state
+# (Online or Degraded). Only CRYPTO and RAID1C ask for a passphrase at boot.
+# With level 'none', the root disk is a plain disk.
 #
 # usage: boot.exp logfile level state qemu-command ...
 #
@@ -13,10 +14,13 @@
 # no X Window System, none of the packages named in
 # OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled. If OMAKASE_TEST_DATA is
 # set, check that /data is not mounted after boot, and that unlock-data
-# unlocks and mounts it, as a CRYPTO volume owned by the user. If OMAKASE_TEST_NET is set
+# unlocks and mounts it, owned by the user, on a softraid volume of the
+# level it names (CRYPTO or RAID1C), in the state given above for the root
+# disk, or Online if that is not a mirror. If OMAKASE_TEST_NET is set
 # (see install.exp), check that the fixed network configuration is in place,
 # and with OMAKASE_TEST_SSHKEY, that the user has that key and ssh takes no
-# passwords.
+# passwords. If OMAKASE_TEST_HOSTNAME is set, check that it is the
+# system's name.
 
 proc fail {msg} {
 	puts stderr "\nFAIL: $msg"
@@ -30,7 +34,7 @@ set state [lindex $argv 2]
 log_file -noappend $log
 spawn {*}[lrange $argv 3 end]
 
-if {$level ne "none"} {
+if {$level eq "CRYPTO" || $level eq "RAID1C"} {
 	set timeout 300
 	expect {
 		"Passphrase:"	{}
@@ -48,7 +52,12 @@ if {$level ne "none"} {
 set timeout 7200
 expect {
 	-re "login: $"	{}
-	"Passphrase:"	{ fail "passphrase was not accepted" }
+	"Passphrase:"	{
+		if {$level eq "CRYPTO" || $level eq "RAID1C"} {
+			fail "passphrase was not accepted"
+		}
+		fail "boot loader asked for a passphrase"
+	}
 	timeout		{ fail "no login prompt" }
 	eof		{ fail "QEMU exited before the login prompt" }
 }
@@ -68,15 +77,17 @@ expect {
 
 if {$level ne "none"} {
 	# The volume line of bioctl(8) reads "softraid0 0 Online <size> sd1 CRYPTO".
+	# The end of the line tells RAID1 from RAID1C; bioctl(8) ends it with
+	# a blank.
 	send "bioctl softraid0\r"
 	expect {
-		-re "softraid0 0 $state \[^\r\n\]* $level"	{}
+		-re "softraid0 0 $state \[^\r\n\]* $level *\r"	{}
 		timeout		{ fail "root disk is not a $level volume that is $state" }
 	}
 	expect -re "# $"
 
 	# Check that / lives on that volume.
-	send "df / | grep -c `bioctl softraid0 | awk '/ $level/ {print \$5}'`a\r"
+	send "df / | grep -c `bioctl softraid0 | awk '/ $level *\$/ {print \$5}'`a\r"
 	expect {
 		-re "\n1\r"	{}
 		timeout		{ fail "/ is not on the $level volume" }
@@ -126,6 +137,15 @@ if {[info exists env(OMAKASE_TEST_SERVER)]} {
 	expect {
 		-re "\n1\r"	{}
 		timeout		{ fail "sshd is not enabled" }
+	}
+	expect -re "# $"
+}
+
+if {[info exists env(OMAKASE_TEST_HOSTNAME)]} {
+	send "hostname\r"
+	expect {
+		-re "\n$env(OMAKASE_TEST_HOSTNAME)\r"	{}
+		timeout		{ fail "the hostname is not $env(OMAKASE_TEST_HOSTNAME)" }
 	}
 	expect -re "# $"
 }
@@ -188,10 +208,13 @@ if {[info exists env(OMAKASE_TEST_DATA)]} {
 		timeout		{ fail "unlock-data did not mount /data" }
 	}
 	expect -re "# $"
-	send "bioctl softraid0 | grep -c ' CRYPTO'\r"
+	set datalevel $env(OMAKASE_TEST_DATA)
+	set datastate Online
+	if {$level eq "RAID1"} { set datastate $state }
+	send "bioctl softraid0 | grep -c ' $datastate .* $datalevel *\$'\r"
 	expect {
 		-re "\n1\r"	{}
-		timeout		{ fail "/data is not on a CRYPTO volume" }
+		timeout		{ fail "/data is not on a $datalevel volume that is $datastate" }
 	}
 	expect -re "# $"
 	send "stat -f %u /data\r"

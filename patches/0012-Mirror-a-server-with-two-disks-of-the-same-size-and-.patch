@@ -1,0 +1,345 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Frank Braun <me@frankbraun.org>
+Date: Mon, 14 Dec 2026 09:47:06 +0100
+Subject: [PATCH] Mirror a server with two disks of the same size and unlock
+ /data over ssh
+
+A server with two disks of the same size is now always installed as a
+mirror that boots without anyone at the console: the system on an
+unencrypted softraid RAID 1 over partition a of both disks, and /data on
+an encrypted RAID 1C over the rest of both, unlocked over ssh with
+unlock-data. It keeps running, and still boots, if one disk fails. The
+front-end then asks neither how to unlock nor which disk to use.
+
+encrypt_root creates the system mirror for the new response file answer
+"Which disk mirrors the unencrypted root disk"; its RAID partition takes
+a quarter of each disk, at least 12G and at most 128G. make_datavol
+creates the data mirror for "Which disk holds the encrypted data volume
+= mirror". unlock-data now takes a list of chunks, found by the DUIDs of
+their disks, and unlocks a mirror with the disks that are there.
+
+Servers with one disk or with disks of different sizes, desktops, and
+the interactive install are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ distrib/miniroot/install.sub | 110 ++++++++++++++++++++++++++++-------
+ distrib/miniroot/omakase.sh  |  75 +++++++++++++++++++-----
+ 2 files changed, 150 insertions(+), 35 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index 2677e3c..c10eccd 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -2940,15 +2940,26 @@ store_random() {
+ 	chmod u=rw-t,go= $_bootseed $_hostseed
+ }
+ 
++# Print the first partition of type RAID among the partitions $2 (a range of
++# letters such as b-p) of disk $1. A blank is added at the end of each line,
++# so that the type is followed by one.
++datavol_part() {
++	disklabel $1 2>/dev/null | sed -n 's/^  [a-p]:.*/& /p' |
++		sed -n "s/^  \([$2]\):.*[[:blank:]]RAID[[:blank:]].*/\1/p" |
++		sed q
++}
++
+ # Final steps common for installs and upgrades.
+ # During an unattended install, create an encrypted data volume that is not
+ # unlocked at boot, for a server whose system stays unencrypted so that it
+ # boots, and can be reached over ssh, without anyone at the console. It goes
+-# on a disk of its own, or with 'root' on the RAID partition that the
+-# autopartitioning template left on the root disk. It is added to fstab as
+-# /data, not mounted at boot, and unlock-data(8) attaches and mounts it.
++# on a disk of its own, with 'root' on the RAID partition that the
++# autopartitioning template left on the root disk, or with 'mirror' on the
++# second RAID partition of both disks that encrypt_root mirrored. It is added
++# to fstab as /data, not mounted at boot, and unlock-data(8) attaches and
++# mounts it.
+ make_datavol() {
+-	local _d _p _duid _v _vol _vols
++	local _d _p _duid _v _vol _vols _chunks _spec _level=C
+ 
+ 	$AI || return
+ 	[[ -x /sbin/bioctl ]] || return
+@@ -2958,13 +2969,20 @@ make_datavol() {
+ 	none)	return
+ 		;;
+ 	root)	_d=$ROOTDISK
+-		# The first partition of type RAID. A blank is added at the
+-		# end of each line, so that the type is followed by one.
+-		_p=$(disklabel $_d 2>/dev/null | sed -n 's/^  [a-p]:.*/& /p' |
+-			sed -n 's/^  \([a-p]\):.*[[:blank:]]RAID[[:blank:]].*/\1/p' |
+-			sed q)
++		_p=$(datavol_part $_d a-p)
+ 		[[ -n $_p ]] ||
+ 			err_exit "$_d has no RAID partition for the data volume."
++		_chunks=$_d$_p
++		;;
++	mirror)	set -- $MIRRORDISKS
++		(($# == 2)) || err_exit "The root disk is not mirrored."
++		for _d; do
++			_p=$(datavol_part $_d b-p)
++			[[ -n $_p ]] ||
++				err_exit "$_d has no RAID partition for the data volume."
++			_chunks=${_chunks:+$_chunks,}$_d$_p
++		done
++		_level=1C
+ 		;;
+ 	*)	_d=$(get_dkdev_name "$resp")
+ 		[[ -n $_d && $_d != $ROOTDISK ]] ||
+@@ -2972,15 +2990,24 @@ make_datavol() {
+ 		make_dev $_d || exit
+ 		fdisk -gy $_d >/dev/null
+ 		echo 'RAID *' | disklabel -w -A -T- $_d
+-		_p=a
++		_chunks=${_d}a
+ 		;;
+ 	esac
+ 	ask_passphrase 'Passphrase for the data volume?'
+ 
+-	echo "Creating the encrypted data volume on $_d$_p..."
++	# The chunks as DUID:partition, for unlock-data.
++	for _v in $(print -r -- "$_chunks" | sed 's/,/ /g'); do
++		_spec="$_spec $(disklabel ${_v%?} |
++		    sed -n 's/^duid: //p'):${_v#${_v%?}}"
++	done
++	_spec=${_spec# }
++
++	echo "Creating the encrypted data volume on $_chunks..."
+ 	_vols=$(get_softraid_volumes)
+ 	print -r -- "$_passphrase" |
+-		bioctl -Cforce -cC -l/dev/$_d$_p -s softraid0 >/dev/null
++		bioctl -Cforce -c$_level \
++		    -l/dev/$(print -r -- "$_chunks" | sed 's|,|,/dev/|g') \
++		    -s softraid0 >/dev/null
+ 	unset _passphrase
+ 	_vol=
+ 	for _v in $(get_softraid_volumes); do
+@@ -3002,28 +3029,37 @@ make_datavol() {
+ 	    "rw,nodev,nosuid,noauto 0 0" >>/mnt/etc/fstab
+ 	bioctl -d $_vol
+ 
+-	# The script finds the chunk by the DUID of its disk, as sd numbers
+-	# change when disks come and go.
+-	_duid=$(disklabel $_d | sed -n 's/^duid: //p')
++	# The script finds the chunks by the DUIDs of their disks, as sd
++	# numbers change when disks come and go. A mirror is unlocked with
++	# the chunks that are there, so also with one disk missing.
+ 	mkdir -p /mnt/usr/local/sbin
+ 	cat >/mnt/usr/local/sbin/unlock-data <<__EOT
+ #!/bin/sh
+ #
+ # Unlock the encrypted data volume and mount it on /data. bioctl(8) asks for
+-# its passphrase. The volume's chunk is partition $_p of the disk with the
+-# DUID $_duid.
++# its passphrase. The volume is a softraid $_level volume; its chunks are
++# given as DUID of the disk and partition: $_spec
+ 
+ set -e
+ if mount | grep -q ' on /data '; then
+ 	echo "/data is unlocked and mounted."
+ 	exit 0
+ fi
+-_disk=\$(sysctl -n hw.disknames | tr , '\\n' | sed -n 's/:$_duid\$//p')
+-if [ -z "\$_disk" ]; then
+-	echo "The disk of the data volume ($_duid) is missing." >&2
++_chunks=
++for _c in $_spec; do
++	_disk=\$(sysctl -n hw.disknames | tr , '\\n' |
++		sed -n "s/:\${_c%:*}\\\$//p")
++	if [ -n "\$_disk" ]; then
++		_chunks=\${_chunks:+\$_chunks,}/dev/\$_disk\${_c#*:}
++	else
++		echo "The disk \${_c%:*} of the data volume is missing." >&2
++	fi
++done
++if [ -z "\$_chunks" ]; then
++	echo "No disk of the data volume is there." >&2
+ 	exit 1
+ fi
+-bioctl -c C -l /dev/\${_disk}$_p softraid0
++bioctl -c $_level -l \$_chunks softraid0
+ fsck -p /data
+ mount /data
+ echo "/data is unlocked and mounted."
+@@ -3260,6 +3296,38 @@ encrypt_root() {
+ 	# e.g. auto-assembled at boot or done in (S)hell.
+ 	[[ -z $(get_softraid_volumes) ]] || return
+ 
++	# An unattended install of a server can mirror the root disk onto a
++	# second disk without encryption, so that it boots without anyone at
++	# the console; either disk boots the system if the other one fails.
++	# Partition a of both disks holds the system, the second RAID
++	# partition the encrypted data volume that make_datavol mirrors on
++	# them. The disks are stored in $MIRRORDISKS.
++	if $AI; then
++		ask 'Which disk mirrors the unencrypted root disk?' none
++		if [[ $resp != none ]]; then
++			_mirror=$(get_dkdev_name "$resp")
++			[[ -n $_mirror && $_mirror != $ROOTDISK ]] ||
++				err_exit "$resp cannot mirror $ROOTDISK."
++			make_dev $_mirror || exit
++			for _d in $_chunk $_mirror; do
++				echo "\nConfiguring the mirrored disk $_d...\n"
++				md_prep_fdisk $_d
++				print 'RAID 12G-128G 25%\nRAID 4G-* 75%' |
++					disklabel -w -A -T- $_d
++			done
++			bioctl -Cforce -c1 -l${_chunk}a,${_mirror}a softraid0 \
++			    >/dev/null
++			MIRRORDISKS="$_chunk $_mirror"
++			ROOTDISK=$(get_softraid_volumes)
++			[[ -n $ROOTDISK ]] ||
++				err_exit "Creating the mirror failed."
++			ROOTDEV=${ROOTDISK}a
++			SWAPDEV=${ROOTDISK}b
++			echo "\nConfiguring the root disk $ROOTDISK...\n"
++			return
++		fi
++	fi
++
+ 	while :; do
+ 		ask 'Encrypt the root disk with a (p)assphrase or (k)eydisk?' no
+ 		case $resp in
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index 29bcb31..d18cb70 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -66,6 +66,24 @@ disk_geometry() {
+ 		sed -n '/^bytes\/sector: /p;/^total sectors: /p'
+ }
+ 
++# Store the disks that can be installed to, all but the install media, in
++# $TARGETS, and set $SAMESIZE to true if they are two disks of the same size,
++# which can mirror each other.
++find_targets() {
++	local _d _geom
++
++	TARGETS=
++	SAMESIZE=false
++	for _d in $(get_disks); do
++		[[ $_d == "$MEDIA" ]] || TARGETS="$TARGETS $_d"
++	done
++	set -- $TARGETS
++	if (($# == 2)); then
++		_geom=$(disk_geometry $1)
++		[[ -n $_geom && $_geom == "$(disk_geometry $2)" ]] && SAMESIZE=true
++	fi
++}
++
+ # Find the disk with the install sets and store its name in $MEDIA.
+ find_media() {
+ 	local _d
+@@ -629,9 +647,26 @@ ask_user() {
+ # system is not encrypted, so that the server boots and can be reached
+ # without anyone at the console, and only /data is: unlock-data unlocks it
+ # over ssh. A rented server, whose console is hard to get at, needs 'ssh'.
++#
++# A server with two disks of the same size always gets 'ssh', on a mirror:
++# the system on both disks, not encrypted, and /data on the rest of both,
++# encrypted. It keeps running, and still starts, if one disk fails.
+ ask_unlock() {
+ 	UNLOCK=console
+ 	[[ $PROFILE == server ]] || return
++	if $SAMESIZE; then
++		UNLOCK=ssh
++		cat <<__EOT
++
++The two disks have the same size and will mirror each other, so that the
++server keeps running, and still starts, if one of them fails. The system
++is not encrypted, so that the server boots and can be reached over ssh
++without anyone at the console. The rest of both disks becomes /data,
++encrypted and unlocked over ssh with 'doas unlock-data'. Keep what needs
++protecting on /data.
++__EOT
++		return
++	fi
+ 	cat <<__EOT
+ 
+ The disk is encrypted: either all of it, unlocked at every boot on this
+@@ -689,28 +724,36 @@ __EOT
+ # is more than one candidate, and always ask before erasing. Two disks of
+ # the same size can mirror each other, which is then the default; the name of
+ # the second disk is stored in $MIRROR. If /data is unlocked over ssh, there
+-# is no mirror; /data goes on another disk or on part of the root disk, and
+-# $DATA is that disk or 'root'.
++# is no encrypted mirror; /data goes on another disk or on part of the root
++# disk, and $DATA is that disk or 'root'. A server with two disks of the
++# same size is mirrored without a question: the second disk is stored in
++# $SYSMIRROR, and $DATA is 'mirror'.
+ ask_disk() {
+-	local _d _disks _geom _mirror=false _other
++	local _d _disks=$TARGETS _mirror=false _other
+ 
+-	for _d in $(get_disks); do
+-		[[ $_d == "$MEDIA" ]] || _disks="$_disks $_d"
+-	done
+ 	set -- $_disks
+ 	if (($# == 0)); then
+ 		echo "No disk to install to was found."
+ 		return 1
+ 	fi
+ 
+-	if (($# == 2)) && [[ $UNLOCK != ssh ]]; then
+-		_geom=$(disk_geometry $1)
+-		[[ -n $_geom && $_geom == "$(disk_geometry $2)" ]] && _mirror=true
+-	fi
+-
+ 	echo
+ 	ROOTDISK=$1
+ 	MIRROR=
++	SYSMIRROR=
++	DATA=
++	if [[ $PROFILE == server ]] && $SAMESIZE; then
++		SYSMIRROR=$2
++		DATA=mirror
++		echo "OmakaseBSD will be installed to $ROOTDISK and $SYSMIRROR, as a mirror,"
++		echo "with the encrypted /data on both."
++		ask "ALL DATA ON $ROOTDISK AND $SYSMIRROR WILL BE ERASED. Continue? (yes or no)" no
++		[[ $resp == yes ]]
++		return
++	fi
++
++	[[ $UNLOCK != ssh ]] && $SAMESIZE && _mirror=true
++
+ 	while (($# > 1)); do
+ 		echo "Available disks are:"
+ 		for _d in $_disks; do
+@@ -733,7 +776,6 @@ __EOT
+ 		echo "'$resp' is not one of the disks."
+ 	done
+ 
+-	DATA=
+ 	if [[ $UNLOCK == ssh ]]; then
+ 		DATA=root
+ 		for _d in $_disks; do
+@@ -795,14 +837,18 @@ DNS nameservers = $DNS"
+ 	# The disk encryption: of the root disk, or of /data only, see
+ 	# ask_unlock. For /data on part of the root disk, the template leaves
+ 	# a RAID partition for it; system partitions take what they need and
+-	# /data most of a large disk.
++	# /data most of a large disk. A mirrored server answers the question
++	# for the partitioning of each disk once more, as the encrypted mirror
++	# does.
+ 	_crypt="
+ Encrypt the root disk with a (p)assphrase or (k)eydisk = passphrase
+ New passphrase = $PASSWORD${MIRROR:+
+ Which disk mirrors the encrypted root disk = $MIRROR
+ or (E)dit = $_pt}"
+ 	if [[ $UNLOCK == ssh ]]; then
+-		_crypt="
++		_crypt="${SYSMIRROR:+
++Which disk mirrors the unencrypted root disk = $SYSMIRROR
++or (E)dit = $_pt}
+ Encrypt the root disk with a (p)assphrase or (k)eydisk = no
+ Which disk holds the encrypted data volume = $DATA
+ Passphrase for the data volume = $PASSWORD"
+@@ -858,6 +904,7 @@ if ! find_media; then
+ 	exit 1
+ fi
+ 
++find_targets
+ ask_keyboard
+ ask_profile
+ setup_network

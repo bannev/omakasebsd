@@ -18,25 +18,30 @@ at once (each takes 2 cores and 2 GB).
   and turns off password logins over ssh. The build scripts only require the
   release and architecture in `upstream.conf` (`need_native` in
   `scripts/lib.sh`), which an OmakaseBSD install is.
-- **The system unencrypted, `/data` encrypted and unlocked over ssh.** An
-  encrypted root disk asks for its passphrase in the boot loader, before
-  there is any network, so every reboot would need Hetzner's KVM console.
-  Instead, the system goes on the first NVMe disk, unencrypted, and the
-  second one becomes `/data`, a softraid CRYPTO volume. The server boots on
-  its own; `doas unlock-data` over ssh unlocks and mounts `/data`. The KVM
-  console is only needed once, for the install.
+- **Mirrored: the system unencrypted, `/data` encrypted and unlocked over
+  ssh.** An encrypted root disk asks for its passphrase in the boot loader,
+  before there is any network, so every reboot would need Hetzner's KVM
+  console. With its two NVMe disks of the same size, the installer
+  therefore sets up the server, without asking, as two mirrors over both
+  disks: the system on an unencrypted softraid RAID 1 over a quarter of
+  each disk, about 120G, and `/data` on an encrypted RAID 1C over the
+  rest, about 360G. The server boots on its own; `doas unlock-data` over
+  ssh unlocks and mounts `/data`. The KVM console is only needed once, for
+  the install.
 - **What that protects.** The checkout, `work/` and the GitHub key are on
   `/data`. Disks that Hetzner swaps out or recycles give away nothing of
-  them. The system disk holds the base system, packages, configuration and
+  them. The system mirror holds the base system, packages, configuration and
   public keys; `/home`, `/var` and `/tmp` are on it too, so keep nothing
   that needs protecting there. Swap is encrypted by OpenBSD anyway.
   Someone with access to the running server is not stopped by this, and an
   attacker who can change the unencrypted system could capture the
   passphrase at the next unlock. The package signing key does not belong on
   the box either way (see "Package repository" in `HACKING.md`).
-- **No mirror.** One disk for the system, one for `/data`. If a disk fails,
-  the system or the work is lost, not both; `work/` is disposable, and the
-  checkout is on GitHub.
+- **A disk can fail.** Either disk boots the system and holds all of
+  `/data`, so the server keeps running, and comes back after a reboot,
+  with one disk. Hetzner replaces a failed disk on request; then rebuild
+  both mirrors onto it ("Replacing a failed disk of a mirror" in
+  `README.md`).
 - **The X sets are added after the install.** A server install leaves out
   the X Window System sets, but building our ports needs them (step 6).
 - **An image is needed first.** The server questions are in images built
@@ -69,14 +74,15 @@ one boot), reset the server and ssh in as root. Then:
     ethtool -i eth0
     lsblk
 
-Write down the network driver and check that there are two NVMe disks.
+Write down the network driver and check that there are two NVMe disks of
+the same size; only then does the installer mirror them.
 OpenBSD calls them `sd0` and `sd1`. The installer picks GPT or MBR by the
 boot mode itself.
 
 ## 3. The install image
 
-You need `omakasebsd80.img` built from `main` with the server questions,
-up to `patches/0009` (`/data` unlocked over ssh), on a URL that Hetzner's
+You need `omakasebsd80.img` built from `main` with the server mirror, up
+to `patches/0013` (the server's hostname), on a URL that Hetzner's
 technicians can download from, e.g. a GitHub release of the repository.
 
 - If such an image has been published, use it, and check its checksum
@@ -100,6 +106,7 @@ technicians can download from, e.g. a GitHub release of the repository.
      browser.
    - Desktop or server: `server`. The installer suggests a desktop, as the
      8700GE has graphics that the desktop could run on.
+   - Hostname: e.g. `build`, or with its domain, `build.example.org`.
    - IPv4 address: the address from Robot with its prefix length, e.g.
      `203.0.113.10/26`, even if it suggests `autoconf`: only a fixed
      configuration asks for IPv6 too. Gateway: the one from Robot.
@@ -109,12 +116,13 @@ technicians can download from, e.g. a GitHub release of the repository.
    - If it says the gateway does not answer, check the address and
      gateway once more; if they are right, answer `yes`.
    - Login name: `build`.
-   - ssh key: your GitHub user name, and pick the key to log in with.
-   - Unlock: `ssh`.
+   - ssh key: paste your public key, or give your GitHub user name and
+     pick the key to log in with.
+   - The installer says that it mirrors the two disks, with `/data`
+     unlocked over ssh; it asks nothing about unlocking or disks.
    - Password: one password for `/data`, for `build` and for root. Store
      it in a password manager.
-   - Disk: `sd0` for the system; `/data` on `sd1`, the default. Confirm
-     erasing both.
+   - Confirm erasing `sd0` and `sd1`.
 3. The install runs on its own and reboots. The server comes up without
    asking for anything. Ask the technicians to remove the stick, or it may
    boot from it next time, and let the console go.
@@ -124,7 +132,7 @@ technicians can download from, e.g. a GitHub release of the repository.
 Over ssh, as `build`:
 
     doas unlock-data                      # asks for the password
-    doas bioctl softraid0                 # a CRYPTO volume on sd1, Online
+    doas bioctl softraid0                 # a RAID1 (/) and a RAID1C (/data), Online
     df -h /data
     doas sshd -T | grep -i passwordauth   # passwordauthentication no
     cat /etc/installurl                   # a mirror, e.g. https://cdn.openbsd.org/pub/OpenBSD
