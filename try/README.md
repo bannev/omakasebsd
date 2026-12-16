@@ -282,7 +282,10 @@ directory, which goes when QEMU stops. Then:
   arguments, with `usermod -p`;
 - `/etc/myname`, `/etc/localtime`, and the desktop's keyboard in
   `~/.config/omarchy/keyboard-layouts` (`XKBLAYOUT`, `XKBVARIANT`), which
-  Setup > Keyboard changes later.
+  Setup > Keyboard changes later;
+- the console's keyboard, the wscons table nearest to that layout, with
+  `kbd(8)` and in `/etc/kbdtype`. wscons has no Czech or Slovak table:
+  their QWERTY variants get `us`, the QWERTZ ones `de`.
 
 An answer that does not pass the same checks as the app's form is left
 out and logged by name to syslog, never with its value. The marker

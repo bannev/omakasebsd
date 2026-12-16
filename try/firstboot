@@ -34,6 +34,40 @@ log() {
 	logger -t try-firstboot "$*"
 }
 
+# The console's keyboard: the wscons table nearest to the desktop's XKB
+# layout, saved in /etc/kbdtype for the next boots. wscons has no Czech or
+# Slovak table: their QWERTY variants type like US English, the default
+# QWERTZ ones like German. Layouts it has nothing near to keep US English.
+console_keyboard() {
+	_kbd=
+	case $layout:$variant in
+	us:dvorak) _kbd=us.dvorak ;;
+	us:colemak) _kbd=us.colemak ;;
+	us:*) _kbd=us ;;
+	gb:*) _kbd=uk ;;
+	de:nodeadkeys) _kbd=de.nodead ;;
+	de:*) _kbd=de ;;
+	fr:dvorak) _kbd=fr.dvorak ;;
+	fr:*) _kbd=fr ;;
+	ch:fr*) _kbd=sf ;;
+	ch:*) _kbd=sg ;;
+	se:*) _kbd=sv ;;
+	ca:*) _kbd=cf ;;
+	latam:*) _kbd=la ;;
+	cz:qwerty* | sk:qwerty*) _kbd=us ;;
+	cz:* | sk:*) _kbd=de ;;
+	be:* | br:* | dk:* | ee:* | es:* | hu:* | is:* | it:* | jp:* | lt:* | \
+	    lv:* | nl:* | no:* | pl:* | pt:* | ru:* | si:* | tr:* | ua:*)
+		_kbd=$layout ;;
+	*) _kbd=us ;;
+	esac
+	if kbd "$_kbd" >/dev/null 2>&1; then
+		echo "$_kbd" >/etc/kbdtype
+	else
+		log "no console keyboard $_kbd; not set"
+	fi
+}
+
 # The seed disk is the one, other than the root disk, that starts with
 # the magic line.
 seed=
@@ -176,6 +210,7 @@ if [ -n "$layout" ] && [ -d "$_home" ]; then
 		printf 'XKBLAYOUT=%s\nXKBVARIANT=%s\n' "$layout" "$variant" \
 		    >"$_cfg/keyboard-layouts"
 		chown "$_user:$_group" "$_cfg/keyboard-layouts"
+		console_keyboard
 	else
 		log "the keyboard layout is not valid; not set"
 	fi
