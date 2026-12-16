@@ -1,0 +1,15 @@
+Index: default/hypr/envs.lua
+--- default/hypr/envs.lua.orig
++++ default/hypr/envs.lua
+@@ -34,8 +34,9 @@ end
+ table.insert(kept, 1, bin_dir)
+ hl.env("PATH", table.concat(kept, ":"))
+ 
+--- Hardware-specific environment.
+-require("default.hypr.nvidia")
++-- Hardware-specific environment: none on OpenBSD. Its NVIDIA detectors read
++-- Linux sysfs, and each is a shell started while the config loads, which
++-- counts against Hyprland's 1.5s budget for it.
+ 
+ hl.config({
+   xwayland = {

@@ -264,6 +264,11 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   are the same browsers, editors (and Plain and Neovim) and terminals.
 - Update > Firmware runs fw_update(8) through doas. Update has no Channel
   or Kernel.
+- The Hyprland configuration does not run Omarchy's NVIDIA and Apple
+  Silicon detectors while it loads: they read Linux's sysfs and `uname -m`
+  aarch64, so they never succeed here, and the shells they start counted
+  against Hyprland's 1.5 seconds for loading the configuration, which a
+  first boot ran out of.
 - Not on the desktop, because OpenBSD lacks what they need: Bluetooth;
   System > Snapshots, Reboot to BIOS and Reboot into Tiny; hybrid GPU,
   Dell touchpad haptics and the trackpad restart; under Setup > Security,
