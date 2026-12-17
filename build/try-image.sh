@@ -144,6 +144,7 @@ cc -O2 -Wall -I/usr/X11R6/include -I/usr/X11R6/include/libdrm \
 cp "$ROOT/try/follow-display" "$STAGE/packages/try-follow-display"
 cp "$ROOT/try/try_display" "$STAGE/packages/try_display"
 cp "$ROOT/try/display-on.lua" "$STAGE/packages/try-display-on.lua"
+cp "$ROOT/try/display-size.lua" "$STAGE/packages/try-display-size.lua"
 cp "$ROOT/try/kernel-check" "$STAGE/packages/try-kernel-check"
 # The clipboard shared with the Mac, and the user from the app's first-run
 # form (try/README.md).

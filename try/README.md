@@ -49,6 +49,11 @@ OpenBSD's kernel and sets. Only this image carries a patched kernel.
   after the last input, which in the app's window is an almost black
   picture that looks like a hung VM until the pointer moves. The Mac puts
   the display to sleep itself. Locking after five idle minutes stays.
+- `display-size.lua`, in the same folder: when Hyprland's configuration
+  is loaded again (Setup > Keyboard, a theme, `hyprctl reload`), it asks
+  for every monitor's current size. The configuration's own rules ask for
+  the size the session started with, and the window kept the old size
+  until it was resized.
 - `firstboot`, run once from `/etc/rc.local`, which applies the answers
   of the app's first-run form; see "The first-run answers".
 - `clipboard.c` (`try-clipboard`), `clipboard-start` and

@@ -16,7 +16,8 @@
 #                      package key, try/setup.sh as "try-setup",
 #                      try/mount_growfs, and try-displaywatch (built
 #                      from try/displaywatch.c), try-follow-display,
-#                      try_display, try-display-on.lua, try-kernel-check,
+#                      try_display, try-display-on.lua,
+#                      try-display-size.lua, try-kernel-check,
 #                      try-growfs, omakase-update, the first-use packages
 #                      (firstuse/) and the public key they are signed
 #                      with, which try/setup.sh installs

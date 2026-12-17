@@ -113,7 +113,8 @@ pass out quick proto tcp to 10.254.254.100 port 7277 user $(id -u "$USER")
 block return out quick to 10.254.254.0/24
 __EOT
 
-# The guest never turns its display off (see display-on.lua), and starts
+# The guest never turns its display off (see display-on.lua), keeps its
+# size when Hyprland's configuration is loaded again (display-size.lua), and starts
 # the clipboard's daemon with the desktop (clipboard.lua). Omarchy's
 # Hyprland configuration loads the files in the user's toggles folder.
 _home=$(getent passwd "$USER" | cut -d: -f6)
@@ -125,6 +126,8 @@ if [ -d "$_home" ]; then
 	done
 	install -m 644 -o "$USER" -g "$_group" "$DIR/try-display-on.lua" \
 	    "$_home/.local/state/omarchy/toggles/hypr/try-display-on.lua"
+	install -m 644 -o "$USER" -g "$_group" "$DIR/try-display-size.lua" \
+	    "$_home/.local/state/omarchy/toggles/hypr/try-display-size.lua"
 	install -m 644 -o "$USER" -g "$_group" "$DIR/try-clipboard.lua" \
 	    "$_home/.local/state/omarchy/toggles/hypr/try-clipboard.lua"
 else
