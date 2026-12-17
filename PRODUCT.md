@@ -112,7 +112,10 @@ affection, not hostility: a loving pun on OpenBSD culture (Puffy, man pages,
 
 - `README.md`: idea, approach, installer changes, build/test, milestones.
 - Logo: the pixel fugu (see DESIGN.md). Nostr: `omakasebsd@omakasebsd.org` (served from `web/.well-known/nostr.json`).
-- No screenshots, recordings, testers, benchmarks, or releases yet.
+- Releases: the amd64 install image (GitHub releases of omakasebsd/omakasebsd,
+  prereleases, unsigned, with a SHA256 file) and the Try OmakaseBSD Mac app
+  (omakasebsd/omakasebsd-try). No screenshots, recordings, testers or
+  benchmarks yet.
   Do not fabricate any of them. Demonstration content (e.g. an installer
   session transcript) must be labeled as illustrative.
 
