@@ -42,13 +42,14 @@ through `scripts/ports.sh build` of all our ports in one go,
 `build/packages.sh` and `build/image.sh`, and that image passed
 `test/run.sh server` and the test that is now `serverdisk` in QEMU there.
 An image with Firefox passed `test/run.sh all` there too.
-Not run natively yet: `scripts/pkg-publish.sh` and the `mirror` test.
+Not run natively yet: the `mirror` test.
 
 The build scripts build for the architecture in `upstream.conf`, amd64,
 unless `OMAKASE_ARCH` names another. `OMAKASE_ARCH=arm64` is used in an
 OpenBSD/arm64 VM on an Apple Silicon Mac for the Try OmakaseBSD image
-(`try/README.md`): `scripts/ports.sh`, `build/packages.sh` and
-`build/try-image.sh` have been run there. The OmakaseBSD install image
+(`try/README.md`) and for the arm64 packages of the package repository:
+`scripts/ports.sh`, `build/packages.sh`, `build/try-image.sh` and
+`scripts/pkg-publish.sh` have been run there. The OmakaseBSD install image
 (`build/image.sh`) is amd64 only.
 
 The Try build is opt-in, through `OMAKASE_ARCH` and `build/try-image.sh`.
@@ -250,7 +251,13 @@ the domain, so https fails. `pkg_add` checks the packages' signatures. It holds 
 what `ports/` builds; everything else comes from OpenBSD's mirrors.
 `site/usr/local/sbin/omakase-update` lists ours first in `PKG_PATH`.
 
-Packages are signed only on the build server (`BUILDBOX.md`), by
+It has packages for amd64 and for arm64, in `amd64/` and `aarch64/`: the
+directory is named as `arch -s` names the architecture, which `pkg_add`
+puts in for `%a`. Each is built on a machine of its architecture, amd64 on
+the build server and arm64 in the OpenBSD/arm64 VM of the Try build
+(`try/README.md`, with `OMAKASE_ARCH=arm64`).
+
+Packages are signed only on those build machines, by
 `scripts/pkg-publish.sh`, which runs there. The signature is inside each
 `.tgz` (`pkg_sign -s signify2`, as with `signify -zS`); there are no
 separate signature files. To check one by hand:
@@ -273,10 +280,26 @@ after `scripts/ports.sh build` on the build server:
     scripts/pkg-publish.sh      # sign, build the site and push; asks for
                                 # the key's passphrase
 
-It signs the packages of every architecture in `work/packages/*/ours/`
-and replaces the whole site with them: packages of other releases are not
-kept. The repository keeps one commit. GitHub limits a file to 100 MB and
-the site to about 1 GB.
+It starts from the published site (cloned read-only over https), signs
+the packages of every architecture in `work/packages/*/ours/` and replaces
+those architectures with them; the other architectures and releases on the
+site are kept as published, so a publish from one machine does not drop
+another's packages. The repository keeps one commit. GitHub limits a file
+to 100 MB, which the script checks, and the site to about 1 GB.
+
+A machine that cannot push to the repository, such as the arm64 VM,
+builds the site with `-n`; copy `work/pkg-site` to the same place in a
+checkout that can, and push it from there with `scripts/pkg-publish.sh -p`,
+which needs no key and no OpenBSD:
+
+    # in the VM: sign and build the site
+    PKG_KEY=/path/to/omakasebsd-80-pkg.sec scripts/pkg-publish.sh -n
+    # on a machine that can push, with work/pkg-site copied from the VM
+    scripts/pkg-publish.sh -p
+
+Publish soon after building the site, and from one machine at a time: a
+site built from an older state of the repository drops what was published
+in between.
 
 ## Moving to a new OpenBSD release
 

@@ -309,10 +309,14 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   to 1.27.1 in both `go.mod` files to use OpenBSD 8.0's compiler. It unpacks
   Fantasy from the checksummed module archive and uses a local `replace`
   directive so the shared module cache stays unchanged.
-- OmakaseBSD is for amd64, and only amd64 packages are published. The
-  ports are also built for arm64 (`OMAKASE_ARCH=arm64`), in an
-  OpenBSD/arm64 VM on an Apple Silicon Mac, for the Try OmakaseBSD image;
-  those packages go into the image only, not into the package repository.
+- OmakaseBSD is for amd64. The ports are also built for arm64
+  (`OMAKASE_ARCH=arm64`), in an OpenBSD/arm64 VM on an Apple Silicon Mac,
+  for the Try OmakaseBSD image, and those packages are published too, in
+  `aarch64/` of the package repository next to `amd64/`. Every port here
+  has an arm64 package except `net/signal-cli` and `sysutils/herdr`,
+  which are amd64 only, and `devel/biome`: in the arm64 VM (12 GB of
+  memory, 4 GB of swap) rustc is killed while it builds the `biome`
+  binary with link-time optimization, every time.
 - `wayland/libinput-openbsd`, in `try/ports/` and not here, is OpenBSD's
   port of 8.0 with one change: absolute pointer motion from tablets
   (`WSMOUSE_TYPE_TPANEL`), such as QEMU's usb-tablet, scaled from the
@@ -428,7 +432,8 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Herdr Desktop entry needs Herdr's separate app, which has Linux
   binaries only.
 - `scripts/pkg-publish.sh` signs the built packages with `pkg_sign` on the
-  build server, the only place they are signed, and publishes them to
+  build machine of each architecture (the build server for amd64, the
+  arm64 VM for arm64), the only places they are signed, and publishes them to
   the public package repository, http://pkg.omakasebsd.org/ (the
   `omakasebsd/pkg` repository on GitHub). The public key is
   `signify/omakasebsd-80-pkg.pub`; a system that installs from there needs
