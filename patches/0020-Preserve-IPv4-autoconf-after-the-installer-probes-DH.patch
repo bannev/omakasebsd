@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bannev <51816657+bannev@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 17:39:00 +0000
+Subject: [PATCH] Preserve IPv4 autoconf after the installer probes DHCP
+
+After a DHCP probe the installer may take the lease as a fixed
+address. Pass autoconf explicitly when a server accepts it in
+ask_static. Leave desktop defaults alone.
+
+Co-authored-by: Codex GPT-6.3-Astra <noreply@openai.com>
+---
+ distrib/miniroot/omakase.sh | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index bfbbe51..827824a 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -909,6 +909,11 @@ Default IPv4 route = $V4GW
+ IPv6 address for $NETIF = $V6ADDR${V6GW:+
+ IPv6 default router = $V6GW}
+ DNS nameservers = $DNS"
++	elif [[ $PROFILE == server && -n $NETIF ]]; then
++		# The server accepted autoconf in ask_static. Do not let
++		# v4_config take the probed address as a static default.
++		_net="
++IPv4 address for $NETIF = autoconf$_net"
+ 	fi
+ 
+ 	# A wifi network the installer joins again, see wifi_handover.
