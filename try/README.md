@@ -174,9 +174,9 @@ objects): `sysupgrade` brings OpenBSD's kernel and objects of the new
 release, and kernel-check does not link the old release's objects into
 it.
 
-`omakase-update` (from `site/`) runs syspatch and `pkg_add -u`. Our
-package repository has no arm64 packages yet: it then updates from
-OpenBSD's mirror alone. `PKG_PATH` in `/etc/profile` and
+`omakase-update` (from `site/`) runs syspatch and `pkg_add -u`, from
+OmakaseBSD's package repository, which has arm64 packages under
+`aarch64`, before OpenBSD's mirror. `PKG_PATH` in `/etc/profile` and
 `/etc/doas.conf` names the image's first-use packages and OpenBSD's
 mirror (see "First use").
 
@@ -184,8 +184,7 @@ mirror (see "First use").
 
 The desktop keeps its default packages few: what only one feature needs
 is installed the first time that feature is used (`omarchy-require-pkg`
-in the omarchy port), with `doas pkg_add`. OmakaseBSD's package
-repository has no arm64 packages yet, so the image carries those
+in the omarchy port), with `doas pkg_add`. The image carries those
 packages itself, in `/usr/local/share/try-packages`, and `PKG_PATH`
 names that directory before OpenBSD's mirror. They are not installed:
 first use still shows the install step, and works offline. What they
@@ -333,9 +332,6 @@ that password managers mark as concealed or transient on the Mac.
   which has no display driver for the VM (see "OpenBSD's updates"). The
   previous kernel is not kept as `/obsd`, and the app gives no way to
   the boot prompt to pick another kernel.
-- Our own arm64 packages (Hyprland and the rest, and the first-use
-  packages) are not updated: OmakaseBSD's package repository has none for
-  arm64 yet.
 - vio(4) under a long inbound stream (2000 MB over ssh from the host)
   stopped with "vio0: device needs reset", QEMU logging that the guest
   moved the used index backwards, and the network was gone until a

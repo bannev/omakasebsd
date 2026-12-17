@@ -12,9 +12,9 @@ set -eu
 # Ours comes first, so that our packages win over OpenBSD's of the same or
 # an older version. "installpath" is the mirror in /etc/installurl. http,
 # because the repository has no certificate yet; pkg_add(1) checks the
-# signatures of the packages. Not every architecture has ours yet (arm64,
-# the Try OmakaseBSD VM, has not): there OpenBSD's alone, and our own
-# packages stay as they are.
+# signatures of the packages. An architecture without ours (the
+# repository has amd64 and aarch64) updates from OpenBSD's alone, and our
+# own packages stay as they are.
 _ours="http://pkg.omakasebsd.org/$(uname -r)/packages/$(arch -s)/"
 if ftp -MVo /dev/null "${_ours}SHA256" >/dev/null 2>&1; then
 	export PKG_PATH="$_ours:installpath"
