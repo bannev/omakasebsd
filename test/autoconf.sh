@@ -1,29 +1,36 @@
-#!/bin/ksh
-# Run as a regular user from the repository root after scripts/src.sh init.
-# Exercise the installer functions in a private directory, without a network.
+#!/bin/sh
+# Run as a regular user at the repository root with trusted work/src.
+set -e
 export PATH=/bin:/usr/bin LC_ALL=C
 unset CDPATH ENV
 umask 077
 fail() { echo "FAIL $*" >&2; exit 1; }
-[[ $(id -u) != 0 ]] || fail "requires unprivileged user"
+[ "$(id -u)" != 0 ] || fail "requires unprivileged user"
 src=${OMAKASE_WORK:-$PWD/work}/src/distrib/miniroot
-[[ -r $src/omakase.sh && -r $src/install.sub ]] || fail "initialize work/src first"
-work=$(mktemp -d "$PWD"/autoconf.XXXXXXXX) || exit 1
-cd "$work" || exit 1
-trap 'rm -f functions layout answers ai.conf ai.conf.tmp hostname.vio0 resolv.conf; rmdir "$work"' EXIT
+[ -r "$src/omakase.sh" ] && [ -r "$src/install.sub" ] || fail "initialize work/src first"
+work=$(mktemp -d "$PWD"/autoconf.XXXXXXXX)
+cleanup() {
+    cd / && rm -rf "$work" || exit 1
+}
+trap cleanup 0
+trap 'exit 1' HUP INT TERM
+cd "$work"
 
 # Keep the real response file writer, answer matching and IPv4 configuration.
 # Redirect fixed installer paths into the fixture.
 sed -n -e '/^dhcp_probe() {$/,/^}$/p' -e '/^ask_static() {$/,/^}$/p' \
     -e '/^write_respfile() {$/,/^}$/p' "$src/omakase.sh" |
-    sed 's@/tmp/i/layout@./layout@g;s@/etc/resolv.conf@./resolv.conf@g' >functions || fail frontend
+    sed 's@/tmp/i/layout@./layout@g;s@/etc/resolv.conf@./resolv.conf@g' >fixture || fail frontend
 sed -n -e '/^_autorespond() {$/,/^}$/p' -e '/^ask_until() {$/,/^}$/p' \
     -e '/^v4_config() {$/,/^}$/p' -e '/^v4_info() {$/,/^}$/p' \
     -e '/^hextodec() {$/,/^}$/p' -e '/^isin() {$/,/^}$/p' "$src/install.sub" |
-    sed 's@/tmp/ai/ai.conf@./ai.conf@g' >>functions || fail backend
-grep -q '/tmp/' functions && fail "unexpected installer path"
-. ./functions || fail extraction
+    sed 's@/tmp/ai/ai.conf@./ai.conf@g' >>fixture || fail backend
+sed 's@/dev/null@@g' fixture >paths
+if grep -Eq '/(tmp|etc|dev)/' paths; then fail "unexpected installer path"; fi
 
+# Run just the extracted installer functions and their callers in ksh.
+cat >>fixture <<'KSH'
+fail() { echo "FAIL $*" >&2; exit 1; }
 # Simulate a lease on an interface outside the installer's dhcp group.
 ifconfig() {
     case "$*" in
@@ -40,6 +47,8 @@ ifconfig() {
 get_ifs() { [[ $1 = dhcp ]] || fail group; }
 dhcp_request() { [[ $1 = vio0 ]] || fail interface; requested=yes; }
 dmesg() { :; }
+route() { fail "unexpected route"; }
+ping() { fail "unexpected ping"; }
 sysctl() { echo 1073741824; }
 add_hostent() { :; }
 err_exit() { fail "unmatched answer"; }
@@ -86,3 +95,6 @@ PROFILE=desktop NETIF=vio0
 check_net desktop 'Network interface to configure = vio0
 Default IPv4 route = none'
 echo 'PASS autoconf handoff, wifi, dual stack, offline and desktop'
+KSH
+/bin/ksh -n fixture
+/bin/ksh fixture
