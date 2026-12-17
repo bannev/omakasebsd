@@ -282,6 +282,10 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   Discord, Google's, Netflix, Spotify, WhatsApp, X, YouTube, Zoom and the
   others) and none of their icons, nor those of gaming and Docker. Of the
   coding agents' icons only Crush's stays.
+- The bar has no agents panel. It signs in to subscriptions through their
+  vendors' CLIs and saves provider keys for OpenCode, none of which
+  OpenBSD has, and it reads no usage of Crush. Crush is in the menu and
+  is the default agent.
 - Web apps open in Firefox, in a window of their own, where there is no
   Chromium-based browser. Learn has two community entries: OmakaseBSD's
   Signal group ("OmakaseBSD community" in every language) and Omarchy's
