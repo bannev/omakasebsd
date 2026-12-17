@@ -1,0 +1,9 @@
+prompt-firewall is a plugin for Hermes Agent that scans untrusted tool
+results (web pages, MCP and tool output, fetched email, files, text in
+images) for prompt injection before the model sees them. Each result is
+passed unchanged or withheld and quarantined, and every scan is logged.
+
+Text is extracted locally and scored by Jev through Venice's Decisions
+API, or by a local Jev-compatible server (Nimble in Ollama, RSI-Jev).
+Images are read with Tesseract when it is installed. Scanning failures
+pass content through unscanned by default, and say so in the log.

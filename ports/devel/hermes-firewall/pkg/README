@@ -1,0 +1,69 @@
++-----------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-----------------------------------------------------------------------
+
+The plugin is installed with Hermes, in
+${TRUEPREFIX}/libexec/hermes-agent/plugins/prompt-firewall, where
+every user's Hermes finds it. It is off until a user enables it for
+their Hermes home. "hermes plugins enable" does not work on OpenBSD: it
+first sets up Hermes' own package manager, which downloads a uv binary
+that OpenBSD cannot run. Add the plugin to plugins.enabled in
+~/.hermes/config.yaml instead; if no other plugin is enabled there:
+
+    $ hermes config set plugins.enabled '[prompt-firewall]'
+    $ hermes plugins list | grep prompt-firewall
+
+Otherwise add "- prompt-firewall" to the list by hand. Restart Hermes
+after enabling or updating the plugin.
+
+Do not also install it with "hermes plugins install" from GitHub: a
+copy in ~/.hermes/plugins/prompt-firewall replaces the packaged one,
+and pkg_add -u no longer updates it.
+
+Venice API key
+==============
+
+By default the text of every scanned result is sent to Venice for
+scoring. Create a dedicated key in the Venice dashboard, ideally with a
+spending cap, and write it into a file that holds only the key:
+
+    $ umask 077; cat > ~/.venice-firewall-key
+
+Paste the key, press Enter, then Ctrl-D. Then add to ~/.hermes/.env:
+
+    PROMPT_FIREWALL_VENICE_KEY_FILE=~/.venice-firewall-key
+    PROMPT_FIREWALL_WARN_ONLY=1
+
+Without a key file the plugin falls back to VENICE_API_KEY, the key
+Hermes may use for its own model; a dedicated key keeps the two apart.
+WARN_ONLY=1 only logs what would be blocked. Remove it once the
+flagged entries in the log look right.
+
+To keep content on the machine, score with a local Jev-compatible
+server instead (PROMPT_FIREWALL_BACKEND=nimble or local), as described
+in ${TRUEPREFIX}/share/doc/hermes-firewall/INSTALL.md, section 3b. That
+file and plugin.yaml in the plugin's directory list every setting.
+
+OCR of images
+=============
+
+Text in images is read with Tesseract, which is not installed with the
+plugin:
+
+    # pkg_add tesseract
+
+Without it, image metadata is still scanned and every image is logged
+as flagged, because its pixels were not read.
+
+Scan log and quarantine
+=======================
+
+Every scan is logged to ~/.hermes/firewall/scans.jsonl; it never holds
+the scanned content. Scanning failures (no key, no credit, Venice
+unreachable) pass the content through unscanned and are logged as
+"passed-unavailable". Blocked results are kept in
+~/.hermes/firewall/quarantine/. To release one that you have read and
+found harmless:
+
+    $ cd ${TRUEPREFIX}/libexec/hermes-agent/plugins/prompt-firewall
+    $ python3 release.py fw-YYYYMMDD-xxxxxx

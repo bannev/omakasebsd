@@ -3,8 +3,8 @@
 OpenBSD ports that OmakaseBSD needs and the OpenBSD ports tree does not have,
 or has in an older version. So far that is Hyprland with the libraries it is
 built from, a newer Crush, our defaults for Firefox, the Zakura Zcash
-node, the Zingod indexer for light wallets, Hermes Agent, Forgejo, Biome,
-signal-cli and Herdr.
+node, the Zingod indexer for light wallets, Hermes Agent and its
+prompt-injection firewall, Forgejo, Biome, signal-cli and Herdr.
 
 | Port | Version | What it is |
 | --- | --- | --- |
@@ -31,6 +31,7 @@ signal-cli and Herdr.
 | `net/zakura` | 1.10.0 | Zcash full node (`zakurad`) |
 | `net/zingod` | 1.2.0 | Zcash light wallet indexer, follows `zakurad` |
 | `devel/hermes-agent` | 1.0.3 | AI agent for the terminal, from Nous Research |
+| `devel/hermes-firewall` | 0.6.2 | prompt-injection firewall plugin for Hermes Agent, not bundled |
 | `www/forgejo` | 15.0.13 | self-hosted Git forge, not bundled |
 | `devel/biome` | 2.6.11 | formatter, linter and language server for web projects, not bundled |
 | `net/signal-cli` | 0.14.11 | unofficial Signal command line client, amd64 only, not bundled |
@@ -400,6 +401,30 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   truststore falls back to OpenSSL's trust paths, which are the system's
   on OpenBSD. 8.0 has urllib3 1.26 and pydantic 2.12, where Hermes pins
   newer ones.
+- `devel/hermes-firewall` is the prompt-firewall plugin of
+  [hermes-firewall](https://github.com/jooray/hermes-firewall), pinned to
+  a commit (upstream has no tags; the plugin calls itself 0.6.2). It
+  scans tool results for prompt injection before the model sees them and
+  logs every scan to `~/.hermes/firewall/scans.jsonl`. The package puts
+  it among Hermes' bundled plugins,
+  `libexec/hermes-agent/plugins/prompt-firewall`, so every user's Hermes
+  finds it without `hermes plugins install` from GitHub; each user turns
+  it on in `plugins.enabled` of their `~/.hermes/config.yaml`.
+  `hermes plugins enable` cannot do that on OpenBSD: it first sets up
+  Hermes' own package manager, which fetches a uv binary OpenBSD cannot
+  run. Scoring defaults to Jev on Venice, with a key the user writes
+  into a file named by `PROMPT_FIREWALL_VENICE_KEY_FILE` in
+  `~/.hermes/.env`; the package readme says how, and how to score
+  locally instead. Without a key, scanning fails open and logs
+  `passed-unavailable`. Tesseract (`pkg_add tesseract`) reads text in
+  images; it is not a dependency, because it pulls in ICU, Pango and
+  Leptonica for something only image results need, and without it
+  images are logged as not fully scanned. Built, packaged and installed
+  on arm64; `portcheck` is clean. Upstream's 76 plugin tests pass on
+  arm64 (one of them against the installed Hermes 1.0.3), and with a
+  fake OpenAI-compatible server a `hermes chat -q` that runs a
+  `terminal` tool call goes through the plugin, which logs
+  `passed-unavailable` without a key and passes the result unchanged.
 - `www/forgejo` builds the Forgejo 15 LTS release with SQLite and embedded
   web assets. The source archive includes the Go dependencies and compiled
   frontend, so the build needs neither network access nor Node.js after
