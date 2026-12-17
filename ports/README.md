@@ -185,6 +185,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   `pkg_add -u -n`, without root. While it runs Hyprland does not reload
   its configuration by itself, which pkg_add replaces file by file; it
   reloads once at the end, and the session's setting is put back.
+  `omakase-update` typed in a terminal of the desktop goes the same way.
 - Reboot and Shut Down run `shutdown`, which the group `_shutdown` may
   run; the installer puts the desktop's user in it. Suspend runs `zzz`,
   which asks apmd, enabled on desktops, and apmd takes it from the

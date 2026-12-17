@@ -7,6 +7,16 @@
 
 set -eu
 
+# Run from a terminal in the desktop, go through Omarchy's omarchy-update:
+# it stops Hyprland from reloading its configuration while pkg_add replaces
+# it file by file, which would show an error until the next reload.
+# omarchy-update sets OMAKASE_UPDATE_GUARDED and comes back here.
+if [ "$(id -u)" -ne 0 ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] &&
+    [ -z "${OMAKASE_UPDATE_GUARDED:-}" ] &&
+    command -v omarchy-update >/dev/null 2>&1; then
+	exec omarchy-update "$@"
+fi
+
 [ "$(id -u)" -eq 0 ] || exec doas "$0" "$@"
 
 # Ours comes first, so that our packages win over OpenBSD's of the same or

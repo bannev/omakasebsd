@@ -9,6 +9,8 @@
 # finds some missing and shows an error until the next one. Reloading is
 # turned off while the update runs, and Hyprland reloads once at the end;
 # the setting the session had is put back however the update ends.
+# omakase-update, run by hand in the desktop, comes here first;
+# OMAKASE_UPDATE_GUARDED tells it not to come back.
 
 autoreload=
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
@@ -33,7 +35,7 @@ restore() {
 trap restore EXIT
 trap 'exit 130' HUP INT TERM
 
-PATH=$PATH:/usr/local/sbin omakase-update "$@"
+OMAKASE_UPDATE_GUARDED=1 PATH=$PATH:/usr/local/sbin omakase-update "$@"
 status=$?
 restore
 omarchy-shell -q omarchy.system-update refresh 2>/dev/null
