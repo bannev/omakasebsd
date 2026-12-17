@@ -19,6 +19,11 @@ SEPARATE_BUILD =	Yes
 DPB_PROPERTIES =	parallel
 
 MODCARGO_ENV +=		BIOME_VERSION=${V}
+.if ${MACHINE_ARCH} == "aarch64"
+# Full LTO of the biome binary runs rustc out of memory on a 12 GB arm64
+# builder; thin LTO builds it and costs little speed.
+MODCARGO_ENV +=		CARGO_PROFILE_RELEASE_LTO=thin
+.endif
 MODCARGO_BUILD_ARGS =	-p biome_cli
 MODCARGO_TEST_ARGS =	-p biome_cli
 MODCARGO_INSTALL =	No
