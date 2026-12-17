@@ -43,8 +43,8 @@ at once (each takes 2 cores and 2 GB).
   with one disk. Hetzner replaces a failed disk on request; then rebuild
   both mirrors onto it ("Replacing a failed disk of a mirror" in
   `README.md`).
-- **The X sets are added after the install.** A server install leaves out
-  the X Window System sets, but building our ports needs them (step 6).
+- **Add the remaining X sets after the install.** A server includes
+  `xbase`, but building our ports needs the other X sets too (step 6).
 - **An image is needed first.** The server questions are in images built
   from `main` since they were added. No such image is published yet, and
   building one needs an OpenBSD 8.0 machine. See step 3.
@@ -155,8 +155,7 @@ The X sets, from the mirror, checked against OpenBSD's signature:
 
     cd /tmp
     m=$(cat /etc/installurl)/8.0/amd64
-    ftp $m/SHA256.sig $m/xbase80.tgz $m/xshare80.tgz $m/xfont80.tgz \
-        $m/xserv80.tgz
+    ftp $m/SHA256.sig $m/xshare80.tgz $m/xfont80.tgz $m/xserv80.tgz
     signify -C -p /etc/signify/openbsd-80-base.pub -x SHA256.sig x*80.tgz
     for s in x*80.tgz; do tar -C / -xzphf $s; done
     ldconfig -m /usr/X11R6/lib

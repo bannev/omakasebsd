@@ -8,8 +8,7 @@
 #
 # Both get our package repository and doas(1) for the user. A server whose
 # user has an ssh key allows only keys over ssh. The rest is for a desktop
-# only, the default; a server has no X Window System sets and
-# none of the desktop packages.
+# only, the default; a server has none of the desktop packages.
 #
 # A desktop boots into the Omarchy desktop of the user: the first console
 # runs Omarchy's autologin in place of getty(8), see ttys(5). The desktop

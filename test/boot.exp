@@ -11,7 +11,7 @@
 # OMAKASE_TEST_PASSWORD is both the disk passphrase and the root password.
 # If OMAKASE_TEST_PACKAGES is set, also check that the packages it names are
 # installed, and if OMAKASE_TEST_SERVER is set, that the system is a server:
-# no X Window System, none of the packages named in
+# xbase but no X server, none of the packages named in
 # OMAKASE_TEST_NO_PACKAGES, and sshd(8) enabled. If OMAKASE_TEST_DATA is
 # set, check that /data is not mounted after boot, and that unlock-data
 # unlocks and mounts it, owned by the user, on a softraid volume of the
@@ -163,10 +163,10 @@ if {[info exists env(OMAKASE_TEST_SYSPATCH)]} {
 }
 
 if {[info exists env(OMAKASE_TEST_SERVER)]} {
-	send "ls /usr/X11R6/lib/libX11.so.* 2>/dev/null | wc -l\r"
+	send "test -f /usr/X11R6/lib/libfreetype.so.* && test -f /usr/X11R6/lib/libxcb.so.* && test ! -e /usr/X11R6/bin/Xorg && echo headless\r"
 	expect {
-		-re "\n *0\r"	{}
-		timeout		{ fail "the X Window System is installed" }
+		-re "\nheadless\r"	{}
+		timeout		{ fail "missing xbase libraries or unexpected X server" }
 	}
 	expect -re "# $"
 	foreach pkg $env(OMAKASE_TEST_NO_PACKAGES) {

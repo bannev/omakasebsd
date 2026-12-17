@@ -70,8 +70,8 @@ for you:
   layout gives `/usr/local` a share of the disk, and the bundled desktop
   packages take 2.9G there, Firefox alone about 700M. On a smaller disk
   some of them do not fit and are not installed.
-- **Servers without a desktop.** A server gets neither the X Window System
-  sets nor the desktop packages, only a few command line tools, and starts
+- **Servers without a desktop.** A server gets `xbase` for libraries used
+  by command line tools, but no X server or desktop packages. It starts
   sshd. With an ssh key, ssh takes no passwords. A fixed network
   configuration makes data center machines without DHCP work.
 - **Servers that boot without a console.** An encrypted root disk asks for
@@ -130,11 +130,10 @@ OpenBSD's base sets unmodified for now.
    on are bundled as package files, and a small patch has the
    installer add them to the new system at the end of the install, without
    a network. Log in on the console and run `start-hyprland`.
-6. **Desktop or server**: for a server the front-end deselects the `x*` sets
-   and turns on sshd in the response file. The installer picks the desktop
-   or the server package list depending on whether the X sets were
-   installed, so a plain OpenBSD install from our image without them gets
-   the server packages too.
+6. **Desktop or server**: for a server the front-end deselects `xshare`,
+   `xfont` and `xserv` and turns on sshd in the response file. The installer
+   picks the desktop packages if Xorg is installed and the server packages
+   otherwise.
 7. **`/data` unlocked over ssh**: for a server that chooses it, the root disk
    is not encrypted. A small patch has the unattended installer create an
    encrypted softraid volume for `/data` at the end of the install, on

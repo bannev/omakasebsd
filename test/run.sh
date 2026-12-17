@@ -18,7 +18,7 @@
 #   server    Install a server with a hostname, a fixed network
 #             configuration, an ssh key and /data unlocked over ssh, on part
 #             of the one disk. Boot it without a passphrase and check that
-#             it has no X Window System, only the server packages, sshd(8)
+#             it has xbase but no Xorg, only the server packages, sshd(8)
 #             enabled, the hostname and network configuration, the key, no
 #             passwords over ssh, and that unlock-data unlocks /data.
 #   server2   The same with two disks of the same size, which a server

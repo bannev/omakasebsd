@@ -153,8 +153,8 @@ reason, update the committed checksum file from the mirror.
 
 The packages to install are named in `upstream.conf`:
 `BUNDLED_PACKAGES_DESKTOP` for a desktop and `BUNDLED_PACKAGES_SERVER` for a
-server, which has no X Window System sets, so nothing on its list may need
-them. The image carries both lists, as `packages/install-desktop` and
+server, which includes `xbase` but not `xshare`, `xfont` or `xserv`.
+The image carries both lists, as `packages/install-desktop` and
 `packages/install-server`, and the package files of both.
 Those from our own ports must be in `work/packages/amd64/ours/` (see
 `ports/README.md` for building them) and are not signed.
@@ -205,7 +205,7 @@ which it first gives with a blank and expects refused, a fixed network
 configuration (QEMU's addresses, IPv6 with a link-local gateway), a
 throwaway ssh key, which it first pastes cut short and expects refused, and
 `/data` unlocked over ssh, on part of the one disk. It boots it without a
-passphrase and checks that the server has no X Window System, none of the
+passphrase and checks that the server has `xbase` but no Xorg, none of the
 desktop-only packages, sshd enabled, the hostname, the network
 configuration, the key, no password logins over ssh, `/data` not mounted
 after boot, and that `unlock-data` unlocks and mounts it as a CRYPTO

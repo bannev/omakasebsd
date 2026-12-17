@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: OmakaseBSD <build@invalid>
+Date: Thu, 17 Dec 2026 23:41:36 +0100
+Subject: [PATCH] Include X libraries on servers without installing a desktop
+
+Keep xbase for packages such as Pillow and select desktop packages
+only when the X server is installed. This lets Hermes Agent use
+image processing and QR codes on a headless server.
+---
+ distrib/miniroot/install.sub | 8 +++-----
+ distrib/miniroot/omakase.sh  | 8 +++-----
+ 2 files changed, 6 insertions(+), 10 deletions(-)
+
+diff --git a/distrib/miniroot/install.sub b/distrib/miniroot/install.sub
+index f3ab646..2248d47 100644
+--- a/distrib/miniroot/install.sub
++++ b/distrib/miniroot/install.sub
+@@ -3255,19 +3255,17 @@ __EOT
+ 
+ 	# Install the packages bundled on the install media, from the package
+ 	# files in its packages directory, some of which are not signed: those
+-	# named in packages/install-desktop if the X Window System sets were
++	# named in packages/install-desktop if the X server was
+ 	# installed, else those in packages/install-server. Then let its
+ 	# packages/setup configure the new system for them; its arguments are
+ 	# the login name of the user and 'desktop' or 'server'.
+ 	if [[ -n $PKGDEV ]] && mount -o ro $PKGDEV /mnt/mnt; then
+ 		_kind=server
+-		ls /mnt/usr/X11R6/lib/libX11.so.* >/dev/null 2>&1 &&
+-			_kind=desktop
++		[[ -x /mnt/usr/X11R6/bin/Xorg ]] && _kind=desktop
+ 		echo "Installing packages for a $_kind..."
+ 		# The programs that packages run when they are installed need
+ 		# the shared library hints, which are normally made at boot.
+-		# A server has no X sets and so no /usr/X11R6/lib; with a
+-		# missing directory, ldconfig fails, also when pkg_add runs it.
++		# Without xbase, /usr/X11R6/lib may not exist and ldconfig fails.
+ 		chroot /mnt /bin/ksh -c 'ldconfig $([[ -d /usr/X11R6/lib ]] &&
+ 			echo /usr/X11R6/lib) /usr/local/lib
+ 			PKG_PATH=/mnt/packages/ \
+diff --git a/distrib/miniroot/omakase.sh b/distrib/miniroot/omakase.sh
+index f0f37d9..9174da0 100644
+--- a/distrib/miniroot/omakase.sh
++++ b/distrib/miniroot/omakase.sh
+@@ -551,8 +551,8 @@ ask_hostname() {
+ }
+ 
+ # Ask whether to install a desktop or a server and store the answer in
+-# $PROFILE. A server gets neither the X Window System sets nor the desktop
+-# packages, and starts sshd(8). Suggest a server on a serial console and on
++# $PROFILE. A server gets xbase but no desktop packages, and starts
++# sshd(8). Suggest a server on a serial console and on
+ # machines without a graphics driver that the desktop can run on.
+ ask_profile() {
+ 	local _def=desktop
+@@ -892,11 +892,9 @@ write_respfile() {
+ 	local _pt=whole _sshd=no _sets='-game*' _server= _crypt _net="
+ Default IPv4 route = none"
+ 
+-	# A server goes without the X Window System sets. The installer then
+-	# installs the server packages; see install.sub.
+ 	if [[ $PROFILE == server ]]; then
+ 		_sshd=yes
+-		_sets="$_sets -x*"
++		_sets="$_sets -xshare* -xfont* -xserv*"
+ 		_server="
+ Do you expect to run the X Window System = no"
+ 	fi
