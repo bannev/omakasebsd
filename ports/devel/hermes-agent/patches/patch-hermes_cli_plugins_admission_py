@@ -1,0 +1,57 @@
+Index: hermes_cli/plugins_admission.py
+--- hermes_cli/plugins_admission.py.orig
++++ hermes_cli/plugins_admission.py
+@@ -1,6 +1,7 @@
+ """Submit proposed plugin selections to the independent PM publisher."""
+ from __future__ import annotations
+ 
++import os
+ from pathlib import Path
+ from typing import Iterable, Optional
+ 
+@@ -69,10 +70,15 @@
+     *settled* names the plugins the user just decided on, so an update never undoes that decision.
+     """
+     from hermes_constants import get_hermes_home
++
++    home = Path(active_plugins_dir).parent if active_plugins_dir is not None else get_hermes_home()
++    if os.environ.get("HERMES_EXTERNAL_DEPENDENCIES") == "1":
++        _save_selection_only(home, candidate_enabled, candidate_disabled, expected_config)
++        return
++
+     from pm.client import sync_venv
+     from pm.plugin_inputs import Selection
+ 
+-    home = Path(active_plugins_dir).parent if active_plugins_dir is not None else get_hermes_home()
+     try:
+         sync_venv(explicit=True, plugins=Selection({
+             "home": str(home.resolve()), "enabled": sorted(candidate_enabled),
+@@ -87,3 +93,28 @@
+         if isinstance(exc, ResolutionConflict):
+             raise DependencyConflict(exc.cause, plugin=plugin) from exc
+         raise (SelectionRaced if isinstance(exc, SelectionChanged) else AdmissionRefused)(str(exc)) from exc
++
++
++def _save_selection_only(home: Path, enabled: Iterable[str], disabled: Iterable[str],
++                         expected_config: str | None) -> None:
++    """Write plugins.enabled and plugins.disabled to config.yaml, and nothing else.
++
++    OpenBSD: a package manager outside Hermes (pkg_add) provides its modules, so there is no
++    environment of Hermes' own to sync. Its package manager would download a uv binary that the
++    system cannot run. A plugin's own modules come from its package's dependencies.
++    """
++    from hermes_cli.config import _write_user_config, require_readable_config_before_write
++    from hermes_cli.config_backend import pinning_keys
++    from pm.filesystem import file_digest
++
++    config_path = home / "config.yaml"
++    if expected_config is not None and (file_digest(config_path) or "missing") != expected_config:
++        raise SelectionRaced("config.yaml changed while the plugin selection was being made")
++    user_config = require_readable_config_before_write(config_path)
++    plugins = user_config.setdefault("plugins", {})
++    if not isinstance(plugins, dict):
++        raise AdmissionRefused("plugins in config.yaml is not a mapping")
++    plugins["enabled"] = sorted(enabled)
++    plugins["disabled"] = sorted(disabled)
++    with pinning_keys("plugins.enabled", "plugins.disabled"):
++        _write_user_config(config_path, user_config)

@@ -5,16 +5,12 @@
 The plugin is installed with Hermes, in
 ${TRUEPREFIX}/libexec/hermes-agent/plugins/prompt-firewall, where
 every user's Hermes finds it. It is off until a user enables it for
-their Hermes home. "hermes plugins enable" does not work on OpenBSD: it
-first sets up Hermes' own package manager, which downloads a uv binary
-that OpenBSD cannot run. Add the plugin to plugins.enabled in
-~/.hermes/config.yaml instead; if no other plugin is enabled there:
+their Hermes home:
 
-    $ hermes config set plugins.enabled '[prompt-firewall]'
+    $ hermes plugins enable prompt-firewall
     $ hermes plugins list | grep prompt-firewall
 
-Otherwise add "- prompt-firewall" to the list by hand. Restart Hermes
-after enabling or updating the plugin.
+Restart Hermes after enabling or updating the plugin.
 
 Do not also install it with "hermes plugins install" from GitHub: a
 copy in ~/.hermes/plugins/prompt-firewall replaces the packaged one,

@@ -387,9 +387,15 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   (Hermes guards the prefix of its interpreter against deletion; in its
   own venv that is not all of `/usr/local`). The modules come from the
   ports tree of 8.0, Python 3.14 included; Hermes' own installs of missing
-  ones are switched off. One patch: the gateway, which every chat runs
+  ones are switched off. Two patches: the gateway, which every chat runs
   through, is started unmanaged on OpenBSD, as on Termux, instead of
-  refusing the platform. `hermes update` says that pkg_add updates it.
+  refusing the platform; and `hermes plugins enable` and `disable` write
+  only `plugins.enabled` and `plugins.disabled` in config.yaml (with
+  `HERMES_EXTERNAL_DEPENDENCIES`, which the `hermes` command sets),
+  instead of syncing an environment of Hermes' own through its package
+  manager, which would download a uv binary OpenBSD cannot run. A
+  plugin's modules come from packages too. `hermes update` says that
+  pkg_add updates it.
   It builds, packages and installs on amd64, and `portcheck` is clean.
   Tested with a fake OpenAI-compatible server: a one-shot `hermes chat
   -q` and the interactive CLI run a tool call (`terminal`) and answer;
@@ -409,10 +415,7 @@ Everything else Hyprland needs is in the OpenBSD 8.0 ports tree already.
   it among Hermes' bundled plugins,
   `libexec/hermes-agent/plugins/prompt-firewall`, so every user's Hermes
   finds it without `hermes plugins install` from GitHub; each user turns
-  it on in `plugins.enabled` of their `~/.hermes/config.yaml`.
-  `hermes plugins enable` cannot do that on OpenBSD: it first sets up
-  Hermes' own package manager, which fetches a uv binary OpenBSD cannot
-  run. Scoring defaults to Jev on Venice, with a key the user writes
+  it on with `hermes plugins enable prompt-firewall`. Scoring defaults to Jev on Venice, with a key the user writes
   into a file named by `PROMPT_FIREWALL_VENICE_KEY_FILE` in
   `~/.hermes/.env`; the package readme says how, and how to score
   locally instead. Without a key, scanning fails open and logs

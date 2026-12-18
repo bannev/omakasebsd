@@ -6,6 +6,7 @@ GH_PROJECT =		hermes-firewall
 GH_COMMIT =		9c28e6b4cafb0dd3daa90dd2992104608c9513ec
 DISTNAME =		hermes-firewall-0.6.2
 PKGNAME =		hermes-firewall-0.6.2
+REVISION =		0
 
 CATEGORIES =		devel security
 
@@ -26,7 +27,7 @@ PKG_ARCH =		*
 # Hermes depends on too. OCR of images uses the tesseract command if it
 # is installed (graphics/tesseract); without it images are scanned for
 # their metadata only and logged as not fully scanned.
-RUN_DEPENDS =		devel/hermes-agent \
+RUN_DEPENDS =		hermes-agent->=1.0.3p0:devel/hermes-agent \
 			graphics/py-Pillow \
 			www/py-httpx
 

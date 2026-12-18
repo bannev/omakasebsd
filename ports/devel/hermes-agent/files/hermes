@@ -5,12 +5,14 @@
 # ${TRUEPREFIX}/libexec/hermes-agent first.
 #
 # The modules come from packages, so Hermes must not install missing ones
-# itself.
+# itself, nor sync an environment of its own when a plugin is enabled or
+# disabled: that would download a uv binary OpenBSD cannot run.
 
 import os
 import sys
 
 os.environ.setdefault("HERMES_DISABLE_LAZY_INSTALLS", "1")
+os.environ.setdefault("HERMES_EXTERNAL_DEPENDENCIES", "1")
 
 from hermes_cli.main import main
 
